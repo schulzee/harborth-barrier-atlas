@@ -1,0 +1,253 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{observation}[theorem]{Observation}
+
+\newcommand{\crnum}{\operatorname{cr}}
+\newcommand{\iocr}{\operatorname{iocr}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+
+\title{\Large\bfseries A Barrier Atlas for Harborth's Conjecture:\\What Works, What Fails, and Why}
+\author{Thomas Schulze\\
+\small (AI-assisted research synthesis \& verification bundle; not yet refereed\\
+\small by a human mathematician; see Section~\ref{sec:disclosure})}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Harborth's conjecture (1971) asserts that the general topological crossing number $\crnum(K_{l,m,n})$ of the complete tripartite graph equals $H(l,m,n)$ (also written $A(l,m,n)$), the count attained by Harborth's six-ray straight-line drawing; for balanced $K_{n,n,n}$, $H(n,n,n) = \frac{9}{16}n^4 + O(n^3)$. Across five companion public repositories we have established positive lower bounds and exact finite families---including unconditional classical $\crnum(K_{3,3,n}) = H(3,3,n)$ for all $n \ge 1$, unconditional classical $\crnum(K_{4,4,4}) = 60$, $\crnum(K_{4,4,5}) = 92$, and $\crnum(K_{4,4,6}) = 124$, zero-computer pure-math bounds breaking $7/9$ in \texttt{harborth-knnn-pure} \texttt{v2.0.0} ($\liminf \iocr/A \ge 389/500 = 0.778000$ and $\liminf \crnum/A \ge 427{,}001/540{,}000 > 0.7907425$ conditional on Schaefer--\v{S}tefankovi\v{c}, 2026), and general topological flag-algebra lower bounds $> 0.956282$ (pure), $> 0.958889$ (via Balogh et al.), and $> 0.966121$ (conditional on $K_{n,2n}$ Zarankiewicz) in \texttt{harborth-knnn-flag} \texttt{v3.1.0}. Subsequent un-packaged workspace zero-flag proofs further reach $> 0.860269$ balanced / $\ge 0.860268$ uniform modulo ordinary bipartite Zarankiewicz, and $> 0.876198$ (ordinary $\crnum$) / $> 0.863080$ (unrestricted $\iocr$) modulo the stronger bipartite $\iocr$ Zarankiewicz assumption ($\gamma_{\mathrm{iocr}} = 1$).
+
+Yet Harborth's conjecture for general $l \ge 3$ remains \textbf{open}. This atlas catalogs \textbf{where six major families of tested proof approaches stall short of $1.0000$}, organizing proved obstructions, exact good-drawing counterexamples, and bounded computational diagnostics into six categories: (I)~exact bipartite and tripartite rotation-coherence stability refutations (one-sided, two-sided, and three-cut coherence rigidity); (II)~bounded local flag-algebra and conditioned-Zarankiewicz diagnostics on the $m=7$ $+G_1$ relaxation; (III)~exact fixed-$l$ single-grid codimension barriers on characteristic-$2$ polynomial-method lifts; (IV)~structural surgery and fixed-core peeling obstructions; (V)~exact flat-LP and single-apex-slack barriers immediately beyond $K_{4,4,6}$ ($K_{4,4,7}$ and $K_{4,5,5}$); and (VI)~non-existence of a quadratic edge-color $k$-edge identity (contrasted with eight explicit finite $2$-page drawings attaining exact $H(l,m,n)$ through $K_{8,8,8} = 1{,}584$). The core computational witnesses and exact rational barriers in Categories~I, V, VI, and the $23/24$ phantom of Category~IV are reproduced directly (typical runtime $\sim 20$--$30\text{ s}$ on Python~3.12, depending on hardware) by a bundled $100\%$ CPython standard-library verifier suite (zero float literals, zero \texttt{/} division operators, zero \texttt{assert} statements); external geometric lemmas and workspace proofs cited in Sections~\ref{sec:cat1}--\ref{sec:cat4} are explicitly identified.
+\end{abstract}
+
+%=============================================================================
+\section{Overview: What Works, Audit Labels, and Where the Walls Sit}
+\label{sec:overview}
+%=============================================================================
+
+A good drawing $D \in \mathcal{D}(G)$ on the sphere $S^2$ has no adjacent crossings, at most one crossing per pair of independent edges, and no triple crossings. For $K_{l,m,n}$ with tripartition $(A, B, C)$, every crossing falls into one of six sectors: three bipartite-pair counts $X_{AB}, X_{AC}, X_{BC}$ (sum $X$) and three mixed counts $T_A$ ($AB \times AC$), $T_B$ ($AB \times BC$), $T_C$ ($AC \times BC$) (sum $Y$). The three inherited bipartite cuts $C_A = X_{AB}+X_{AC}+T_A$, $C_B = X_{AB}+X_{BC}+T_B$, $C_C = X_{AC}+X_{BC}+T_C$ obey the exact identities
+\begin{equation}
+\label{eq:threecut}
+  C_A + C_B + C_C = 2X + Y, \qquad \crnum(D) = X + Y = (C_A + C_B + C_C) - X.
+\end{equation}
+
+\noindent\textbf{Audit-status labels used in this monograph:} Because no result in this series has yet undergone human peer review, we distinguish internal automated audit levels explicitly: \texttt{[2-ref]} denotes a result audited by two independent automated AI referee models; \texttt{[1-ref]} denotes a result audited by one independent automated AI referee model; and \texttt{[unref]} denotes a result not yet audited by an external referee model (some directly verified in the bundled suite, others external diagnostics as indicated in Table~\ref{tab:barriers}).
+
+\subsection{Summary of what works (five companion public repositories)}
+Table~\ref{tab:positive} summarizes our positive baseline across five live GitHub repositories. Notice the narrow gap between rows~2(b) and~2(c): even assuming \textbf{100\% global $K_{n,2n}$ Zarankiewicz} ($\gamma = 1$) only lifts our $m=7$ balanced topological $K_{n,n,n}$ lower bound from $0.958889$ to $0.966121$. Thus bipartite Zarankiewicz is not the primary active bottleneck in our current bounds; the remaining $3.388\%$ gap (and the finite walls at $K_{4,4,7}$ and $K_{4,5,5}$, where Zarankiewicz for $K_{7,8}=108$, $K_{4,10}=40$, and $K_{5,9}=64$ is already classically proved) is a genuinely \emph{tripartite} coupling obstruction.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Positive baseline across our five live companion repositories (all AI-assisted; not yet human peer-reviewed).}
+\label{tab:positive}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{7.1cm} >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Repository & Headline Verified Result & Proof Technology \\
+\midrule
+\texttt{harborth-k33n} (\texttt{v1.1.1}) & Unconditional classical $\crnum(K_{3,3,n}) = H(3,3,n)$ for all $n \ge 1$. & Zero-SAT core peeling + Kleitman $K_{6,n}$ + Tutte. \\
+\texttt{harborth-knnn-flag} (\texttt{v3.1.0}) & General topological $\liminf \crnum(K_{n,n,n})/H(n,n,n)$: $> 0.956282$ pure, $> 0.958889$ (Balogh et al.), $> 0.966121$ ($+G_1$ Zar.); $\gamma_8^{\mathrm{v2}}(0) > 0.958092$; exact stability refutations (Thms.~1.6--1.8). & $m=7$ tripartite ($164{,}909$ flags) \& $m=8$ bipartite ($357{,}491$ flags) exact integer SOS; pure-Python stdlib. \\
+\texttt{harborth-k444-k446} (\texttt{v1.0.0}) & Unconditional classical $\crnum(K_{4,4,4})=60$, $\crnum(K_{4,4,5})=92$, $\crnum(K_{4,4,6})=124$. & $9{,}098$ standalone \texttt{lrat-check} proofs ($56.24\text{ GiB}$, no $6$-vertex flag-atlas input), $3{,}240$ dual LPs, Reduction Lemma \texttt{F1--F11}. \\
+\texttt{harborth-conjd} (\texttt{v4.0.0}) & All-$N \ge 5$ $e_2 = 2$ and $N \le 15$ unbalanced polynomial detectors (Conjecture~D) + Lean~4 algebraic core. & Exact rational/$\F_2$ Laurent coalescing + Lean 4.33.1. \\
+\texttt{harborth-knnn-pure} (\texttt{v2.0.0}) & Zero-computer pure-math bounds (mod.\ Schaefer--\v{S}tefankovi\v{c}, 2026): unrestricted $\liminf \iocr/A \ge 389/500 = 0.778000$ ($> 7/9$); good drawings $\liminf \crnum/A \ge 427{,}001/540{,}000 > 0.7907425$. & Elementary zero-computer parity, Fubini, and block-superadditivity proofs. \\
+\emph{Workspace zero-flag follow-ups} (un-packaged) & Modulo ordinary bipartite Zarankiewicz: $> 0.860269$ balanced and $\ge 0.860268$ uniform across all aspect ratios (\texttt{[2-ref]}). Modulo bipartite $\iocr$ Zarankiewicz ($\gamma_{\mathrm{iocr}} = 1$): $> 0.876198$ ordinary $\crnum$ and $> 0.863080$ unrestricted $\iocr$ (\texttt{[1-ref]}). & Elementary $m=6$ rotation algebra + bipartite Zarankiewicz / $\iocr$ parity cancellation. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Master atlas of what fails and why}
+Table~\ref{tab:barriers} indexes all six barrier categories documented in this monograph and states explicitly which checks run directly in the bundled verifier suite versus which rely on companion repositories or external proofs.
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Master map of proved walls, counterexamples, and bounded computational diagnostics.}
+\label{tab:barriers}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{6.5cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+Category & Proved Barrier / Tested Dead End & Audit Level & Verification Scope \\
+\midrule
+\textbf{I. Stability \& Non-Uniqueness} & 2-sided cylinder caps scalar two-inequality proofs at $17/18$; $\mathrm{Tet}(4)+\mathrm{Oct}(6)$ refutes linear $R \ge 1 + c V_{\mathrm{avg}}$; Thm.~1.7 refutes positive-penalty two-sided $f(V_X,V_Y)$; Thm.~1.8 refutes 3-cut coherence rigidity ($V_{\mathrm{avg}} \to 1/72$ at $R_A=R_B=R_C=1, \crnum=H$). & \texttt{PROVED} (\texttt{[1-ref]}) & Bundled Sec.~\ref{sec:cat1} + all-$k$ Lemma~6.1 in \texttt{harborth-\allowbreak knnn-\allowbreak flag} \texttt{v3.1.0} \\
+\textbf{II. Flag Algebras ($m=7, 8$)} & $m=8$ 3-color / $m=9$ 2-color SDP infeasible at workstation scale; on the numerical $m=7$ $+G_1$ primal ($0.965916$), $212/213$ audited $\crnum \le 5$ flags are realizable ($99.98\%$ of audited mass) and $0/28$ tested degree-$\le 7$ conditioned Zarankiewicz cuts are violated. & \texttt{COMPUTED} (\texttt{[unref]}) & Sec.~\ref{sec:cat2} (bounded diagnostic; external primal SDP) \\
+\textbf{III. Algebraic / Polynomial} & In the single-grid $(m+l)\times(n+l)$ $\F_2$ polynomial method, any cycle-consistent subspace satisfies $\operatorname{codim}(S) \ge l^2 r s$, capping $\dim S \le H(l,m,n) - z(l)\lfloor mn/2\rfloor + O_l(m+n)$ for fixed $l \ge 4$ as $m,n \to \infty$ (balanced $l=m=n$ gives $r=s=0$). & \texttt{PROVED} (\texttt{[1-ref]}) & Sec.~\ref{sec:cat3} (external proof; companion \texttt{harborth-\allowbreak conjd}) \\
+\textbf{IV. Surgery \& Peeling} & Optimal rectilinear $K_{3,3,3}, K_{3,3,4}, K_{3,4,4}$ with no optimal $K_{2,m,n}$ deletion; $\mathcal{F}_4$-exclusion refuted ($23.24\%$ $\mathcal{F}_4$, $0.82737$ pairwise ceiling); Split-Disk refutes linear single-cut peeling ($M_A + c E_A \ge L_{0,A}$) for all $c>0$; decoupled 3-cut copositivity permits $23/24$; Woodall $D_6 - 3J$ non-copositive ($416/139 < 3$); clean-pair, even-cycle, $c^*=4$, and $\sqrt{2}$ walls. & \texttt{PROVED} (\texttt{[1-ref]} / \texttt{[2-ref]} / \texttt{[unref]}) & Bundled Sec.~1 ($23/24$ phantom + Split-Disk formula checks) + external workspace proofs \\
+\textbf{V. Finite Subset-LP Beyond $K_{4,4,6}$} & $K_{4,4,7}$ flat fractional phantom ($166 < 168$, $120/120$ cuts satisfied); $K_{4,5,5}$ 6-sector LP ($83$ nonzero subgraph + $6$ bip = $89$ rows) sits at $644/5 = 128.8$, $+10$ $C_{10}/C_9$ planar-smoothing cuts give $0$ gain, and $404$ canonical $B \leftrightarrow C$ even-parity integer phantoms survive at $129$ due to $+4$ free $K_{1,5,5}$ single-apex slack. & \texttt{PROVED} (\texttt{[unref]}) & Bundled Sec.~\ref{sec:cat5} (\texttt{verify\_\allowbreak classic\_\allowbreak and\_\allowbreak finite}) \\
+\textbf{VI. $k$-Edges \& 2-Page Drawings} & Missing monochromatic diagonals in $K_{2,2}$ kill any linear identity in the $19$-feature quadratic edge-color $k$-edge basis on $K_{2,2,3}$ and $K_{3,3,3}$; restricted positive-pole shellability search on $D_{\mathrm{oct}}(4,4,4)$ gives $s \le 3$. \emph{Positive:} $8$ explicit finite $2$-page drawings attain exact $H(l,m,n)$ through $K_{8,8,8} = 1{,}584$. & \texttt{PROVED} (\texttt{[unref]}) & Bundled Sec.~\ref{sec:cat6} (k-edge \& 2-page; shellability external) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=============================================================================
+\section{Category I: Stability and Asymptotic Non-Uniqueness Barriers}
+\label{sec:cat1}
+%=============================================================================
+
+For a good drawing $D \in \mathcal{D}(K_{m,N})$ with bipartition $(X, Y)$ ($m, N \ge 3$), define $R(D) := \crnum(D)/Z(m,N)$ and the exact distinct-pair rotation-coherence densities
+\[
+  V_X(D) := \frac{1}{\binom{m}{3} N(N-1)} \sum_{\{x_1,x_2,x_3\}\in\binom{X}{3}}\!\left(\Bigl(\sum_{y\in Y} \chi(y; x_1,x_2,x_3)\Bigr)^2 - N\right),
+\]
+$V_Y(D)$ symmetrically, and $V_{\mathrm{avg}}(D) := \frac{1}{2}(V_X + V_Y)$ (with $s_Y = \frac{1+V_X}{2}$, $s = \frac{1+V_{\mathrm{avg}}}{2}$). Since our $m=8$ flag-algebra stability theorem (\texttt{harborth-knnn-flag}, Thm.~1.4 \& Cor.~1.5) proves $\liminf R > 1$ whenever $\liminf V_{\mathrm{avg}} \ge 0.04954 < 1/20$, a natural hope was that Zarankiewicz attainment forces rotation rigidity ($R \to 1 \Rightarrow V_{\mathrm{avg}} \to 0$) or a quantitative stability penalty $R \ge 1 + c V_{\mathrm{avg}}$ ($c > 0$). Four exact results refute these stability hypotheses:
+
+\begin{lemma}[Bisecting-Tangent Blowup Lemma; proved in \texttt{harborth-knnn-flag} \texttt{v3.1.0}, Lemma~6.1]
+\label{lem:bt-blowup}
+Let $X_0 = \{p_1, \dots, p_{m_0}\} \subset S^2$ and $Y_0 = \{q_1, \dots, q_{n_0}\} \subset S^2$ be disjoint finite sets in strict general position (no coplanar triple, no antipodal pair, no concurrent triple of base geodesic edges), with positive integer cluster weights $m_i, n_j$ having even totals $M_{\mathrm{tot}} = \sum m_i \ge 4$ and $N_{\mathrm{tot}} = \sum n_j \ge 4$. Suppose unit tangents $t_i \in T_{p_i} S^2$ and $u_j \in T_{q_j} S^2$ bisect the opposite weighted sets strictly ($50\%/50\%$ by weight in the open hemispheres of $\det_3(p_i, t_i, q_j)$ and $\det_3(q_j, u_j, p_i)$). Then for every integer $k \ge 1$ and sufficiently small $k$-dependent perturbation scales $0 < \delta \ll \varepsilon^2 \ll 1$, replacing each $p_i$ (resp.\ $q_j$) by $m_i k$ (resp.\ $n_j k$) clones along $p_i + r\varepsilon t_i + O(\delta)$ yields a spherical geodesic good drawing $D_k \in \mathcal{D}(K_{M_{\mathrm{tot}} k, N_{\mathrm{tot}} k})$ whose crossing count is an exact degree-$4$ polynomial in $k$ (determined by the $4$ clone-pair regimes) and whose distinct-pair coherences have identically vanishing $2$-in-cluster and $3$-in-cluster terms.
+\end{lemma}
+
+\begin{theorem}[Four Exact Stability \& Rigidity Barriers]
+\label{thm:cat1}
+On actual good drawings on $S^2$:
+\begin{enumerate}
+  \item \textup{\textbf{Two-Sided Cylindrical Scalar Ceiling ($17/18$, \texttt{[1-ref]}):}} Explicit two-sided cylindrical good drawings $D_n^{\mathrm{cyl}}$ of $K_{n,n}$ (proved analytically in \texttt{harborth-knnn-flag}, Thm.~1.2, and verified directly on jittered finite discrete-angle good drawings with exhaustive zero-triple-crossing certification for $n = 6, 8, 12, 16$ in \texttt{verify\_\allowbreak classic\_\allowbreak and\_\allowbreak finite\_\allowbreak barriers.py}, Sec.~1, matching exact finite identities $\alpha(n) = \frac{(n-2)(2n-5)}{6(n-1)^2}$, $s_A(n) = \frac{3n^2-10n+4}{4(n-1)^2}$, $s_B(n) = \frac{n-2}{2(n-1)}$) converge to $(s_A, s_B, s, \alpha) \to (\frac{3}{4}, \frac{1}{2}, \frac{5}{8}, \frac{1}{3})$ (chord slope $\frac{2}{3} < 1$), capping any scalar reduction combining $\alpha \ge f(s)$ with $\beta_0 \ge \frac{1}{2}(1-s) - o(1)$ at $\frac{4}{3}(\frac{1}{3} + \frac{3}{8}) = \frac{17}{18} \approx 0.9444 < 1$.
+  \item \textup{\textbf{One-Sided Bipartite Stability Refutation ($\mathrm{Tet}(4) + \text{weighted }\mathrm{Oct}(6)$, \texttt{[1-ref]}):}} Spherical geodesic blowups $D(t;a,b,c) \in \mathcal{D}(K_{4t, 2M})$ ($M = a+b+c$; proof in \texttt{harborth-knnn-flag}, Thm.~1.6) satisfy $\crnum(D(t;a,b,c)) = Z(4t, 2M)$ identically for all $t, a, b, c \ge 1$ with $V_X = -\frac{1}{2M-1} \to 0$ and $V_{\mathrm{avg}} \to \frac{3}{4}pqr \in [0, \frac{1}{36}]$ over $(p,q,r) \in \Delta_2$, refuting $R \ge 1 + c_{\mathrm{bip}} V_{\mathrm{avg}} - o(1)$ for every $c_{\mathrm{bip}} > 0$ (\texttt{verify\_\allowbreak tet4\_\allowbreak oct6\_\allowbreak exact\_\allowbreak stability\_\allowbreak barrier.py}).
+  \item \textup{\textbf{Two-Sided Bipartite Stability Refutation (\texttt{harborth-knnn-flag} \texttt{v3.1.0}, Thm.~1.7, \texttt{[1-ref]}):}} Applying Lemma~\ref{lem:bt-blowup} to the perturbed integer base points $\widetilde{b}(b,\mathrm{idx}) = 10^{12} b + 10^3\mu(\mathrm{idx})$ of $X_{\mathrm{raw}} = T_1 \cup O_2$ (weights $(3^4, 2^6)$, offsets $0..9$) and $Y_{\mathrm{raw}} = O_1 \cup T_2$ (weights $(2^6, 3^4)$, offsets $100..109$) yields spherical geodesic drawings $D_k^{\mathrm{bip}} \in \mathcal{D}(K_{24k, 24k})$ ($k \ge 1$) with $\crnum(D_k^{\mathrm{bip}}) = Z(24k, 24k)$ ($R \equiv 1$) and
+  \begin{align*}
+    V_X(D_k^{\mathrm{bip}}) &= \frac{9{,}216\,k^5}{\binom{24k}{3}\cdot 24k(24k-1)} - \frac{1}{24k-1} \to \frac{1}{144} > 0, \\
+    V_Y(D_k^{\mathrm{bip}}) &= \frac{14{,}400\,k^5}{\binom{24k}{3}\cdot 24k(24k-1)} - \frac{1}{24k-1} \to \frac{25}{2{,}304} > 0,
+  \end{align*}
+  with sharp positivity thresholds $k \ge 6$ ($V_X > 0$) and $k \ge 4$ ($V_Y > 0$). This refutes every exact inequality $R \ge 1 + f(V_X, V_Y)$ with $f > 0$ on $(0,1]^2$, and every asymptotic inequality $R \ge 1 + f(V_X, V_Y) - o(1)$ where $f$ is lower semicontinuous at $L = (\frac{1}{144}, \frac{25}{2304})$ with $f(L) > 0$---including $c\min(V_X, V_Y)$ and $c\,V_X V_Y$ (\texttt{verify\_\allowbreak twosided\_\allowbreak and\_\allowbreak threecut\_\allowbreak refutations.py}, Sec.~1).
+  \item \textup{\textbf{Tripartite Three-Cut Coherence Rigidity Refutation (\texttt{harborth-knnn-flag} \texttt{v3.1.0}, Thm.~1.8, \texttt{[1-ref]}):}} Applying Lemma~\ref{lem:bt-blowup} to the perturbed integer base points of $A_{\mathrm{raw}} = T_1$ (weights $3^4$, offsets $0..3$), $B_{\mathrm{raw}} = O_1$ (weights $2^6$, offsets $100..105$), and rotated $C_{\mathrm{raw}} = \mathrm{Oct}_2(6)$ (weights $2^6$, offsets $200..205$) yields spherical geodesic drawings $D_k^{\mathrm{tri}} \in \mathcal{D}(K_{12k, 12k, 12k})$ ($k \ge 1$) satisfying identically $C_A = C_B = C_C = Z(12k, 24k)$ ($R_A \equiv R_B \equiv R_C \equiv 1$), $X_{AB} = X_{AC} = X_{BC} = Z(12k, 12k)$, and $\crnum(D_k^{\mathrm{tri}}) = H(12k, 12k, 12k)$, while all three cuts have positive limiting average coherence ($\frac{1}{36}, \frac{1}{144}, \frac{1}{144}$; overall $\lim V_{\mathrm{avg}} = \frac{1}{72} > 0$). This refutes $R_A, R_B, R_C \to 1 \Rightarrow V_{\mathrm{avg}} \to 0$ and establishes asymptotic non-uniqueness (in rotation-system density) among Harborth-bound-attaining drawings (\texttt{verify\_\allowbreak twosided\_\allowbreak and\_\allowbreak threecut\_\allowbreak refutations.py}, Sec.~2).
+\end{enumerate}
+\end{theorem}
+
+\noindent\textbf{Takeaway:} Any proof of asymptotic Harborth on $K_{n,n,n}$ cannot rely on uniqueness of optimal bipartite or tripartite rotation-system limits, nor on any one-sided linear penalty or positive lower-semicontinuous two-sided penalty $f(V_X, V_Y)$ at $L = (\frac{1}{144}, \frac{25}{2304})$.
+
+%=============================================================================
+\section{Category II: Bounded $m = 7$ Flag-Algebra Diagnostics}
+\label{sec:cat2}
+%=============================================================================
+
+At $m = 7$ ($164{,}909$ reduced flags) and two-color bipartite $m = 8$ ($357{,}491$ flags), our cutting-plane SDPs in \texttt{harborth-knnn-flag} have plateaued. Moving one order higher ($m = 8$ tripartite or $m = 9$ bipartite) is estimated at $30\text{M}$--$100\text{M}+$ flags, beyond feasible workstation SDP scale.
+
+To diagnose the $3.388\%$ gap remaining at $m = 7$ $+G_1$ (certified dual bound $0.9661213341$), we examined a numerical Round-1 primal SDP vector $p^*_{\mathrm{v3}} \in \Delta_{164909}$ (numerical primal objective $0.965916$, within $2.05\times 10^{-4}$ of the certified dual bound; note that this numerical primal is a diagnostic rather than a certified exact relaxation ceiling, and is not reproduced inside this lightweight bundle). Its marginals satisfy $R_{n,2n} = 1.00000$ (tight on $+G_1$), $R_{n,n} = 1.10225$ ($X/H = 0.3674$), $T/n^4 = 0.1122$ ($-10.23\%$ below Harborth), $V_X = 0.00143$, $V_Y = 0.02815$, $V_{\mathrm{avg}} = 0.01479 < \frac{1}{36}$ (matching the coherence scale of Theorem~\ref{thm:cat1}(4)), and large tripartite anti-correlation $S_{R1} = +0.08518$ paired with sector-excess coordinates $(F, D_{\mathrm{mix}}) = (+0.30675, -0.61351)$. Testing two concrete topological cut families on $p^*_{\mathrm{v3}}$ (\texttt{[unref]}) found zero usable cuts:
+\begin{enumerate}
+  \item \textbf{Audited $7$-flag spherical realizability:} Across all $213$ support flags with $\crnum \le 5$ ($> 54\%$ of total mass), $212 / 213$ ($99.98\%$ of audited mass) are spherically realizable (and $0/1{,}865$ support flags fail crossing-free planarity or $K_{3,3}$ parity). Only one flag (index \texttt{26080}, weight $1.15 \times 10^{-4}$) is unrealizable, producing no meaningful lift across the $1{,}865$-flag support.
+  \item \textbf{Degree-$7$ rotation-conditioned three-cut Zarankiewicz ($R_3$):} Fixing a monochromatic triple $T \subset A$ partitions $B = B_+ \cup B_-$ and $C = C_+ \cup C_-$ by cyclic orientation $\chi_T \in \{\pm 1\}$ and yields $7$ new degree-$7$ conditioned Zarankiewicz inequalities coupling rotations to $X_{BC}$ and $T_A, T_B, T_C$. All $7$ new $R_3$ cuts and all $21$ non-$G_1$ $G_0/R_1/R_2$ cuts are strictly slack on $p^*_{\mathrm{v3}}$ ($0/28$ violated; $\min R_3 = +0.01633$).
+\end{enumerate}
+
+\noindent\textbf{Bounded diagnosis:} Within the two audited cut families (order-$7$ $\crnum \le 5$ realizability and degree-$\le 7$ conditioned Zarankiewicz cuts), the $m=7$ $+G_1$ relaxation does not advance; breaking past $0.966121$ via flag algebras appears to need either stronger higher-order ($m \ge 8$) relaxations or a genuinely new global/nonlinear tripartite inequality targeting the anti-correlation $S_{R1} = +0.0852$ and excess $(F, D_{\mathrm{mix}}) = (+0.307, -0.614)$.
+
+%=============================================================================
+\section{Category III: Single-Grid Characteristic-$2$ Polynomial-Method Barrier}
+\label{sec:cat3}
+%=============================================================================
+
+Schaefer and \v{S}tefankovi\v{c} (\texttt{arXiv:2611.21516}, Nov.\ 2026) introduced an $\F_2$ polynomial-method framework (\S10) targeting $\iocr(K_{m,n}) = Z(m,n)$. When adapted directly to a single $(m+l) \times (n+l)$ grid for $K_{l,m,n}$ (companion repository \texttt{harborth-conjd} \texttt{v4.0.0} and workspace proof Theorem~2.3, \texttt{[1-ref]}), the method exhibits a sharp regime split:
+\begin{itemize}
+  \item \textbf{What works:} For strongly unbalanced $K_{l,m,N}$ (and Conjecture~D across all $N \ge 5$ at $e_2 = 2$ and all $N \le 15$), exact Laurent coalescing certifies $\iocr(K_{l,m,N}) \ge \dim S(l,m,N)$; on $K_{\lfloor cn\rfloor, n, n}$, our constructive single-grid subspace $S$ achieves $\liminf \crnum / H \ge \frac{(1+2c-c^2)^2}{(1+2c)^2}$ (reaching $0.9834$ at $c=1/10$, but dropping to $4/9 \approx 0.4444$ at balanced $c = 1$).
+  \item \textbf{Proved fixed-$l$ single-grid codimension barrier (Theorem~2.3, \texttt{[1-ref]}):} In the $(m+l)\times(n+l)$ grid over characteristic~$2$, let $S \subset \mathcal{P} = \mathrm{Box}(d_x, d_u, d_y, d_v)$ be \emph{any} linear subspace such that for all $P, P' \in S$, the tensor $H(e,f) = P(e,f)P'(f,e)(x+y)(u+v)$ satisfies the $K_{l,m,n}$ vertex-cycle boundary conditions $\partial z_f(a) = 0$ ($\forall a \in A$) and vanishes on both orientations of every mixed adjacent pair. Putting $r := \max(0, d_y + 1 - l)$ and $s := \max(0, d_v + 1 - l)$, tensor-product surjectivity and isotropic subspace bounds prove
+  \[
+    \operatorname{codim}_{\mathcal{P}}(S) \ge l^2 r s = \frac{l^2 m n}{4} - O_l(m + n),
+    \qquad
+    \dim S \le H(l, m, n) - z(l)\left\lfloor \frac{mn}{2} \right\rfloor + O_l(m + n).
+  \]
+  Thus for \textbf{every fixed $l \ge 4$ as $m, n \to \infty$}, the single-grid $(m+l)\times(n+l)$ polynomial method is strictly capped below $H(l,m,n)$ by an exact quadratic deficit $z(l)\lfloor mn/2\rfloor$ (making our constructive subspace asymptotically sharp in this regime).
+  \item \textbf{Exact scope boundary on balanced $K_{n,n,n}$:} For balanced $l = m = n$, the box degrees satisfy $d_y + 1 \le l$ and $d_v + 1 \le l$, giving $r = s = 0$; hence Theorem~2.3's codimension formula does \emph{not} itself rule out hypothetical non-standard balanced subspaces, and multi-grid or nonlinear characteristic-$2$ lifts remain open.
+\end{itemize}
+
+%=============================================================================
+\section{Category IV: Structural Surgery and Fixed-Core Peeling Obstructions}
+\label{sec:cat4}
+%=============================================================================
+
+A natural strategy for proving $\crnum(K_{l,m,n}) = H(l,m,n)$ is inductive vertex deletion or fixed-core peeling (generalizing Kleitman~1970 and our own \texttt{harborth-k33n} proof). Our workspace investigations uncovered a dense cluster of obstructions across local surgery and single-cut peeling (item~(4) below is verified directly in Section~1 of \texttt{verify\_\allowbreak classic\_\allowbreak and\_\allowbreak finite\_\allowbreak barriers.py}, which also evaluates the algebraic deficit formulas of item~(3); the geometric Split-Disk drawing construction of item~(3) and the remaining items summarize external workspace proofs with their audit levels noted):
+\begin{enumerate}
+  \item \textbf{Failure of optimal subdrawing deletion (\texttt{[2-ref]}):} Explicit rectilinear drawings of $K_{3,3,3}$, $K_{3,3,4}$, and $K_{3,4,4}$ attain exact $H(l,m,n)$ while containing \emph{no} $H$-optimal $K_{2,m,n}$ induced subdrawing.
+  \item \textbf{Local forbidden-subdrawing ($\mathcal{F}_4$) exclusion refuted (\texttt{[1-ref]}):} Optimal $H$-attaining blowup drawings of $K_{4t, 4t, 4t}$ contain $23.24\%$ density of the candidate forbidden $4$-vertex subdrawing $\mathcal{F}_4$; single-vertex invariance blocks local surgical elimination, and pairwise linear inequalities hit an exact ceiling of $0.8273703970$.
+  \item \textbf{Split-Disk refutation of every linear single-cut peeling inequality (\texttt{[1-ref]}, external geometric proof; algebraic formula evaluation in bundled Sec.~1):} In the external workspace Split-Disk good drawing family $D_{\mathrm{split}}(2r; d)$ of balanced $K_{2r,2r,2r}$, the single-cut excess and mixed deficit satisfy $E_A = 2 d^2 r(2r-1)$ and $L_{0,A} - M_A = 4 d r^2(r-1)$, which refutes $M_A + c E_A \ge L_{0,A}$ for \emph{every} constant $c > 0$ as $r \to \infty$ (already refuting $c = 1$ at $K_{4,4,4}$ by $-4$, and $c = 2$ at $K_{6,6,6}$ by $-12$ and $K_{8,8,8}$ by $-80$; the bundled verifier checks these exact algebraic deficit formulas, not the geometric drawing itself).
+  \item \textbf{Decoupled three-cut $23/24$ copositivity phantom (\texttt{[1-ref]}; bundled verifier Sec.~1):} The symmetric density vector $(p_{22}, p_{211}) = (\frac{11}{32}, \frac{3}{16})$ satisfies every bipartite pair bound ($X_{AB}/Z(n,n) = \frac{11}{8} > 1$), every single-cut bound ($C_A/Z(n,2n) = \frac{17}{16} > 1$), and the strict quadratic sector-excess copositivity bound $W_A = \frac{1}{32} < \frac{\sqrt{6}}{64} = 2\sqrt{E_A F_{BC}}$, yet achieves total ratio $\frac{4}{3}(p_{22} + 2 p_{211}) = \frac{23}{24} < 1$.
+  \item \textbf{Obstructions to uniform $m \to \infty$ fixed-core peeling (external workspace proofs):}
+  \begin{itemize}
+    \item \emph{Woodall $D_6 - 3J$ non-copositivity (\texttt{[unref]}):} On $\Delta_{119}$, there exists $w \ge 0$ with $w^\top D_6 w = \frac{416}{139} < 3$, refuting pairwise rotation-distance SDP relaxations of tight $K_{6,n}$ cuts.
+    \item \emph{Clean-pair and dual-packing obstructions (\texttt{[1-ref]} / \texttt{[unref]}):} Explicit tight $K_{6,8}$ and $K_{6,10}$ witnesses separate point-maximum and minimum pair crossings from $D_6$ and $1$, respectively; abstract simple even-cycle dual packing fails via a $2$-edge-cover weak-duality obstruction.
+    \item \emph{Scaling walls (\texttt{[1-ref]}):} Scalar Jordan packing becomes vacuous at the cube-root wall ($c^* = 4$) on balanced $K_{2,2r,2r}$, and separated-flux slot relaxations hit $\sqrt{2}$ (though a four-parameter copositivity-perturbation inequality beats $\sqrt{2}$ on every sub-quartic balanced $K_{2,2r,2r}$ modulo bipartite Zarankiewicz).
+  \end{itemize}
+\end{enumerate}
+
+%=============================================================================
+\section{Category V: Finite Subset-LP and Core-Peeling Walls Beyond $K_{4,4,6}$}
+\label{sec:cat5}
+%=============================================================================
+
+Our companion repository \texttt{harborth-\allowbreak k444-\allowbreak k446} (\texttt{v1.0.0}) proves unconditional classical $\crnum(K_{4,4,4}) = 60$, $\crnum(K_{4,4,5}) = 92$, and $\crnum(K_{4,4,6}) = 124$ via $9{,}098$ \texttt{lrat-check} proofs ($56.24\text{ GiB}$) and $3{,}240$ dual LPs. Why does this subset-LP architecture stall immediately at the next two cases, $K_{4,4,7}$ and $K_{4,5,5}$---even though the required bipartite Zarankiewicz floors $Z(7,8) = 108$ (Woodall~1993), $Z(4,10) = 40$, and $Z(5,9) = 64$ (Kleitman~1970) are already classically proved?
+
+\begin{proposition}[Finite Subset-LP Barriers at $K_{4,4,7}$ and $K_{4,5,5}$ --- Bundled Verifier, \texttt{[unref]}]
+\label{prop:cat5}
+Verified in exact rational arithmetic by \path{verifiers/verify_classic_and_finite_barriers.py} (Sections~2--3):
+\begin{enumerate}
+  \item \textup{\textbf{$K_{4,4,7}$ Flat Fractional Phantom ($166 < 168$):}} Setting $F = 5$ ($X_{AB} = 9$), uniform apex deficits $w = (1^7)$ ($W_7 = 7$, $M_C = 49$), and uniform pair crossings $c_{ij} = \frac{36}{7}$ on all $21$ pairs of $K_7$ ($\sum c_e = 108 = Z(7,8)$) satisfies all $120 / 120$ certified $K_2$--$K_7$ subset inequalities simultaneously while summing to $9 + 49 + 108 = 166 < 168 = H(4,4,7)$.
+  \item \textup{\textbf{$K_{4,5,5}$ Six-Sector LP, Planar Smoothing, and Single-Apex Slack ($128.8$ / $404$ Canonical Phantoms at $129$):}}
+  \begin{itemize}
+    \item The exact rational $6$-sector base LP over $(X_{AB}, X_{AC}, X_{BC}; T_A, T_B, T_C)$ has $89$ inequalities: $6$ bipartite Zarankiewicz bounds plus $83$ nonzero induced-subgraph averages $K_{a,b,c} \ge H(a,b,c)$ (among the $99$ proper triples $(a,b,c) < (4,5,5)$, $16$ satisfy $H(a,b,c) = 0$). Its exact optimum is $\frac{644}{5} = 128.8 < 136 = H(4,5,5)$.
+    \item Adding all $10$ exact convex lower-hull cuts from pure planar-smoothing $C_{10}$ slot topology ($4{,}752$ dihedral orbits on $K_{2,5,5}$) and $C_9$ slot topology ($1{,}387$ dihedral orbits on $K_{2,4,5}$) produces a $99$-row LP whose exact optimum remains \textup{\textbf{unchanged at $\frac{644}{5} = 128.8$}} (zero LP gain).
+    \item By Kleitman's odd-degree parity theorem ($X_{BC} \equiv Z(5,5) \equiv 0 \pmod 2$, $C_B \equiv C_C \equiv Z(5,9) \equiv 0 \pmod 2$), the previously noted integer phantom $P^* = (9,9,17; 22,38,38)$ ($133 < 136$) is individually excluded because $X_{BC} = 17$ is odd. Nevertheless, \textup{\textbf{$404$ canonical even-parity integer phantoms}} (under full $B \leftrightarrow C$ symmetry $(X_{AB}, X_{AC}, T_B, T_C) \leftrightarrow (X_{AC}, X_{AB}, T_C, T_B)$) survive all $99$ Base + $C_{10}/C_9$ inequalities plus Kleitman parity already at $\crnum = 129$.
+    \item \emph{Structural root cause:} Unlike $K_{4,4,4}$, where $H(1,4,4) = 12 = Z(4,4) + 8$ leaves \emph{zero} single-apex slack against Harborth's $m_a = 8$, on $K_{4,5,5}$ we have $H(1,5,5) = 32 = Z(5,5) + 16$ against Harborth's $m_a = 20$, giving \textup{\textbf{$+4$ free single-apex slack per $A$-vertex}} ($16$ total across $A$) even at $F_{BC} = 0$.
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\noindent\textbf{Why $K_{3,3,n} \to K_{4,4,n} \to K_{m,m,n}$ does not scale by core peeling:} Moving from $m = 3$ ($K_{6,n}$ Zarankiewicz proved for all $n$; $K_2$ + Mantel closes all $n$) to $m = 4$ ($K_{8,n}$ classically open for $n \ge 11$; $56.24\text{ GiB}$ SAT needed just for $n \le 6$, flat phantom at $n = 7$) encounters both a super-exponential core-enumeration cliff and the bipartite Zarankiewicz frontier.
+
+%=============================================================================
+\section{Category VI: Restricted Drawing Classes, $k$-Edges, and $2$-Page Witnesses}
+\label{sec:cat6}
+%=============================================================================
+
+For $K_n$, \'Abrego--Fern\'andez-Merchant--Salazar's $k$-edge and shellability theory (2012--2018) proves $\crnum(D) \ge Z(n)$ for $2$-page, cylindrical, monotone, shellable, and bishellable drawings via $\crnum(D) = 3\binom{n}{4} - \sum_e k(e)(n-2-k(e))$. Testing whether these ideas transfer to $K_{l,m,n}$ gives a mixed picture:
+
+\begin{proposition}[Tripartite Quadratic $k$-Edge Non-Existence vs.\ Finite $2$-Page Attainment --- Bundled Verifier, \texttt{[unref]}]
+\label{prop:cat6}
+Verified in exact rational/integer arithmetic by \path{verifiers/verify_classic_and_finite_barriers.py} (Sections~4--5):
+\begin{enumerate}
+  \item \textup{\textbf{Missing-Diagonal Obstruction \& Non-Existence in the $19$-Feature Quadratic Basis:}} In $K_{2,2}$ on $\{a_1, a_2\} \times \{b_1, b_2\}$, the monochromatic diagonals $a_1 a_2$ and $b_1 b_2$ are absent. The convex-adjacent configuration $a_1=(0,0), a_2=(3,0), b_1=(3,3), b_2=(0,3)$ ($\crnum = 1$) and the non-convex configuration $a_1=(1,1)$ inside $\triangle(a_2, b_1, b_2) = ((0,0),(5,0),(0,5))$ ($\crnum = 0$) have \emph{identical} $4$-edge separation signatures $(0,0,1,1)$. On general-position straight-line drawings of $K_{2,2,3}$ and $K_{3,3,3}$, define the $19$-feature quadratic edge-color $k$-edge basis consisting of the constant $1$ plus, for each edge-color pair $(c_1, c_2) \in \{(A,B),(A,C),(B,C)\}$ (third color $c_3$), the $6$ sums over all directed $c_1 c_2$-edges $e$ of $L_{c_1}R_{c_1}$, $L_{c_2}R_{c_2}$, $L_{c_3}R_{c_3}$, $L_{c_1}L_{c_2}+R_{c_1}R_{c_2}$, $L_{c_1}L_{c_3}+R_{c_1}R_{c_3}$, and $L_{c_2}L_{c_3}+R_{c_2}R_{c_3}$ (where $L_c, R_c$ count color-$c$ vertices strictly left/right of $e$). Exact rational Gaussian elimination over $45$ straight-line drawings confirms that \textup{\textbf{no exact linear identity in this $19$-feature basis exists}} for $\crnum_{2,2}$, $\crnum_{2,1,1}$, or $\crnum_{\mathrm{total}}$ on $K_{2,2,3}$ or $K_{3,3,3}$.
+  \item \textup{\textbf{Explicit Finite $2$-Page Attainment Through $K_{8,8,8} = 1{,}584$:}} Although the naive alternating $6$-block cyclic order $(A^+, B^+, C^+, A^-, B^-, C^-)$ exceeds $H(n,n,n)$ for $n \ge 4$, explicit deterministic $2$-page book drawings attain \textup{\textbf{exact}} $\crnum = H(l,m,n)$ across eight verified finite sizes:
+  \begin{itemize}
+    \item \emph{$6$ cyclic color blocks} (non-alternating $(A_1, B_+, A_2, C_+, B_-, C_-)$): $K_{2,2,2}=0$, $K_{2,2,3}=2$, $K_{2,3,3}=7$, $K_{3,3,3}=15$;
+    \item \emph{$8$ cyclic color blocks} ($(A_1, B_+, A_2, C_+, A_3, B_-, A_4, C_-)$): $K_{4,4,4}=60$, $K_{6,6,6}=432$, $K_{8,8,8}=1{,}584$;
+    \item \emph{$10$ cyclic color blocks:} $K_{4,4,5}=92$.
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}[Restricted positive-pole shellability diagnostic on $D_{\mathrm{oct}}(4,4,4)$ (\texttt{[unref]}, external check)]
+In an external search restricted to the $6$ positive-pole vertices of the standard octahedral drawing $D_{\mathrm{oct}}(4,4,4)$ relative to a single octant reference face, only $3$ vertices touch that face and vertices within a pole shield one another, giving $s \le 3$ within that restricted search (this does not rule out general shellability over arbitrary faces/vertex sequences and is not executed in the bundled verifier).
+\end{remark}
+
+%=============================================================================
+\section{Open Directions Beyond the Audited Walls}
+\label{sec:open}
+%=============================================================================
+
+Within the tested approaches cataloged in Categories~I--VI, the obstructions above block local flag expansion at $m = 7$ under our two audited cut families, one-sided linear and positive-penalty two-sided rotation-coherence stability, three-cut coherence rigidity, fixed-$l$ single-grid $\F_2$ polynomial detectors, local $\mathcal{F}_4$ exclusion, linear single-cut peeling, subset-only LPs beyond $K_{4,4,6}$, and the $19$-feature quadratic $k$-edge basis. Four open directions remain unblocked by these results:
+\begin{enumerate}
+  \item \textbf{Global or nonlinear tripartite coupling targeting $S_{R1}$:} A key structural signature separating the numerical $m=7$ $+G_1$ primal ($0.9659$) from Theorem~\ref{thm:cat1}(4)'s $H$-attaining $D_k^{\mathrm{tri}}$ (which has the same $R_A=R_B=R_C=1$ and comparable $V_{\mathrm{avg}} \approx 0.014$) is large tripartite anti-correlation $S_{R1} = +0.0852$ paired with $(F, D_{\mathrm{mix}}) = (+0.307, -0.614)$. Proving a global topological inequality constraining $(S_{R1}, F, D_{\mathrm{mix}})$ on $K_{n,n,n}$ is open.
+  \item \textbf{Scale-free $K_{4,4,7}$ / $K_{4,5,5}$ coupling lemma:} Explaining conceptually (without massive SAT enumeration) why a good drawing of $K_{m,m,n}$ cannot simultaneously maintain uniform positive apex deficits and flat Zarankiewicz-tight pair crossings.
+  \item \textbf{$2$-page Harborth via circle-graph Max-Cut:} Motivated by Proposition~\ref{prop:cat6}(2)'s exact $2$-page witnesses through $K_{8,8,8} = 1{,}584$, determining whether $\nu_2(K_{n,n,n}) = H(n,n,n)$ for all $n$ reduces $2$-page Harborth to an explicit combinatorial Max-Cut problem on tripartite circle graphs (note that unbalanced $\nu_2(K_{1,m,n})$ remains coupled to open $2$-page Zarankiewicz $\nu_2(K_{m,n}) = Z(m,n)$).
+  \item \textbf{Formal trust consolidation (Lean~4):} Formalizing the finite Drawing-to-CNF Reduction Lemma (\texttt{F1--F11} of \texttt{harborth-\allowbreak k444-\allowbreak k446}) in Lean~4 so that our $9{,}098$-LRAT proofs of $\crnum(K_{4,4,4..6}) = 60, 92, 124$ become machine-verified theorems end-to-end.
+\end{enumerate}
+
+%=============================================================================
+\section{Verification Suite and AI-Provenance Disclosure}
+\label{sec:disclosure}
+%=============================================================================
+
+Running \texttt{python3 -B -O run\_all\_barrier\_atlas.py} enforces an exact-inventory, duplicate-free \texttt{SHA256SUMS} check across every repository file, runs an AST hygiene audit confirming \textbf{zero float literals, zero \texttt{/} division operators, and zero \texttt{assert} statements} across all three pure-Python standard-library verifiers, and executes all $11$ bundled verification sections (enforcing explicit completion markers and empty \texttt{stderr}; typical wall-clock time $\sim 20$--$30\text{ s}$ on Python~3.12 depending on hardware) with zero third-party dependencies. Note that the two spherical-geodesic stability verifiers share standard integer 3D determinant/crossing helpers rather than independent geometric implementations; all all-$k$ geometric perturbation lemmas cited in Category~I are proved in the companion repository \texttt{harborth-knnn-flag} (\texttt{v3.1.0}).
+
+\medskip
+\noindent\textbf{AI-Assisted Research Disclosure:} The constructions, barrier analyses, pure-Python verification software, and this monograph were developed with substantial assistance from automated AI mathematical reasoning systems. Results marked \texttt{[1-ref]} or \texttt{[2-ref]} were audited by one or two independent AI referee models; results marked \texttt{[unref]} have not been audited by an external referee model. \textbf{Neither this monograph nor its verification suite has yet been refereed by a human mathematician.} Independent human review and verification are strongly encouraged.
+
+\end{document}

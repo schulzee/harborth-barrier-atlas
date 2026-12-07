@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "A Barrier Atlas for Harborth's Conjecture on Complete Tripartite Crossing Numbers: What Works, What Fails, and Why"
+message: "If you use this monograph, negative-results map, or pure-Python verification suite, please cite it using these metadata."
+type: software
+authors:
+  - family-names: Schulze
+    given-names: Thomas
+repository-code: "https://github.com/schulzee/harborth-barrier-atlas"
+version: "1.0.0"
+date-released: "2026-12-07"
+keywords:
+  - crossing number
+  - Harborth conjecture
+  - complete tripartite graphs
+  - structural barriers
+  - stability refutations
+  - Zarankiewicz conjecture

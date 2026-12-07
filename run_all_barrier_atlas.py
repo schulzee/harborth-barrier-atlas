@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Master standalone verification runner for the Harborth Barrier Atlas (v1.0.0).
+
+Verifies:
+  1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
+     (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
+  2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
+     on all three pure-Python standard-library verifiers.
+  3. Live execution under `python3 -B -O -W error` of all three verifiers, enforcing
+     exit code 0, empty stderr, AND explicit completion markers in stdout:
+     - verifiers/verify_tet4_oct6_exact_stability_barrier.py
+     - verifiers/verify_twosided_and_threecut_refutations.py
+     - verifiers/verify_classic_and_finite_barriers.py
+
+Usage:
+    python3 -B -O run_all_barrier_atlas.py
+"""
+
+import ast
+import hashlib
+import os
+import subprocess
+import sys
+import time
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+VER_DIR = os.path.join(SCRIPT_DIR, "verifiers")
+
+VERIFIERS = [
+    (
+        "One-sided stability barrier (Tet(4)+weighted Oct(6))",
+        "verify_tet4_oct6_exact_stability_barrier.py",
+        "ALL 4 SECTIONS PASSED 100%",
+    ),
+    (
+        "Two-sided bipartite & three-cut rigidity refutations",
+        "verify_twosided_and_threecut_refutations.py",
+        "ALL TWO-SIDED & THREE-CUT REFUTATION SECTIONS PASSED 100%",
+    ),
+    (
+        "Classic, K_{4,4,7}, K_{4,5,5}, k-edge & 2-page barriers/witnesses",
+        "verify_classic_and_finite_barriers.py",
+        "ALL 5 CLASSIC & FINITE BARRIER SECTIONS PASSED 100%",
+    ),
+]
+
+
+def require(cond, msg):
+    if not cond:
+        raise RuntimeError(msg)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def collect_disk_inventory():
+    inv = set()
+    for dirpath, dirnames, filenames in os.walk(SCRIPT_DIR):
+        dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__")]
+        for fn in filenames:
+            if fn in ("SHA256SUMS", ".DS_Store"):
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, fn), SCRIPT_DIR).replace(os.sep, "/")
+            inv.add(rel)
+    return inv
+
+
+def verify_sha256sums():
+    sums_path = os.path.join(SCRIPT_DIR, "SHA256SUMS")
+    require(os.path.exists(sums_path), "Missing SHA256SUMS manifest")
+    seen = {}
+    with open(sums_path, "r", encoding="utf-8") as f:
+        for lineno, raw in enumerate(f, 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            require(len(parts) == 2, f"Malformed SHA256SUMS line {lineno}: {line}")
+            expected_hex, rel_name = parts[0], parts[1].lstrip("*")
+            require(rel_name not in seen, f"Duplicate entry in SHA256SUMS: {rel_name}")
+            seen[rel_name] = expected_hex
+
+    disk_files = collect_disk_inventory()
+    missing_from_manifest = sorted(disk_files - set(seen.keys()))
+    extra_in_manifest = sorted(set(seen.keys()) - disk_files)
+    require(not missing_from_manifest, f"Files on disk missing from SHA256SUMS: {missing_from_manifest}")
+    require(not extra_in_manifest, f"Entries in SHA256SUMS missing from disk: {extra_in_manifest}")
+
+    for rel_name in sorted(seen.keys()):
+        fpath = os.path.join(SCRIPT_DIR, rel_name)
+        actual_hex = sha256_file(fpath)
+        require(actual_hex == seen[rel_name], f"SHA-256 mismatch for {rel_name}")
+
+    require(len(seen) == len(disk_files) and len(seen) > 0, "Empty or incomplete SHA256SUMS manifest")
+    return len(seen)
+
+
+def audit_ast(path):
+    with open(path, "r", encoding="utf-8") as f:
+        tree = ast.parse(f.read(), filename=path)
+    floats = sum(isinstance(n, ast.Constant) and isinstance(n.value, float) for n in ast.walk(tree))
+    divs = sum(isinstance(n, ast.Div) for n in ast.walk(tree))
+    asserts = sum(isinstance(n, ast.Assert) for n in ast.walk(tree))
+    require(
+        floats == 0 and divs == 0 and asserts == 0,
+        f"AST hygiene failure in {os.path.basename(path)}: floats={floats}, div={divs}, assert={asserts}",
+    )
+
+
+def main():
+    t0 = time.time()
+    print("=" * 92, flush=True)
+    print("HARBORTH BARRIER ATLAS (v1.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
+    print("=" * 92, flush=True)
+
+    n_digests = verify_sha256sums()
+    print(f"[SHA256SUMS] Verified exact inventory: {n_digests}/{n_digests} unique repository file digests OK.", flush=True)
+
+    for _, fname, _ in VERIFIERS:
+        audit_ast(os.path.join(VER_DIR, fname))
+    print(f"[AST AUDIT]  All {len(VERIFIERS)}/{len(VERIFIERS)} verifiers clean (floats=0, '/'=0, assert=0).\n", flush=True)
+
+    for idx, (label, fname, marker) in enumerate(VERIFIERS, 1):
+        print(f"[{idx}/{len(VERIFIERS)}] Running {fname} ({label}) ...", flush=True)
+        ts = time.time()
+        proc = subprocess.run(
+            [sys.executable, "-B", "-O", "-W", "error", os.path.join(VER_DIR, fname)],
+            cwd=SCRIPT_DIR,
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0 or proc.stderr.strip():
+            if proc.stdout:
+                print(proc.stdout, flush=True)
+            if proc.stderr:
+                print(proc.stderr, file=sys.stderr, flush=True)
+            raise RuntimeError(f"FAILED {fname} (exit {proc.returncode})")
+        require(marker in proc.stdout, f"Missing completion marker {marker!r} in stdout of {fname}")
+        print(proc.stdout.rstrip(), flush=True)
+        print(f"      -> Passed in {time.time() - ts:.2f}s\n", flush=True)
+
+    print("=" * 92, flush=True)
+    print(f"ALL {len(VERIFIERS)}/{len(VERIFIERS)} VERIFIERS + EXACT SHA256SUMS + AST AUDIT PASSED in {time.time() - t0:.2f}s!", flush=True)
+    print("=" * 92, flush=True)
+
+
+if __name__ == "__main__":
+    main()
