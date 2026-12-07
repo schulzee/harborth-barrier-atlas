@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Master standalone verification runner for the Harborth Barrier Atlas (v1.0.0).
+"""Master standalone verification runner for the Harborth Barrier Atlas (v1.1.0).
 
 Verifies:
   1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
      (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
   2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
-     on all three pure-Python standard-library verifiers.
-  3. Live execution under `python3 -B -O -W error` of all three verifiers, enforcing
+     on all four pure-Python standard-library verifiers.
+  3. Live execution under `python3 -B -O -W error` of all four verifiers, enforcing
      exit code 0, empty stderr, AND explicit completion markers in stdout:
      - verifiers/verify_tet4_oct6_exact_stability_barrier.py
      - verifiers/verify_twosided_and_threecut_refutations.py
+     - verifiers/verify_ss_tripartite_obstructions.py
      - verifiers/verify_classic_and_finite_barriers.py
 
 Usage:
@@ -38,9 +39,14 @@ VERIFIERS = [
         "ALL TWO-SIDED & THREE-CUT REFUTATION SECTIONS PASSED 100%",
     ),
     (
-        "Classic, K_{4,4,7}, K_{4,5,5}, k-edge & 2-page barriers/witnesses",
+        "Coupled 3-axis, F_2/char-0 I_strong & rotation-interleaving barriers",
+        "verify_ss_tripartite_obstructions.py",
+        "ALL 4 TRIPARTITE EDGE-CHAIN OBSTRUCTION SECTIONS PASSED 100%.",
+    ),
+    (
+        "Classic, K_{4,4,7}, K_{4,5,5}, k-edge, 2-page, rerouting & deletion-LP barriers",
         "verify_classic_and_finite_barriers.py",
-        "ALL 5 CLASSIC & FINITE BARRIER SECTIONS PASSED 100%",
+        "ALL 7 CLASSIC & FINITE BARRIER SECTIONS PASSED 100%",
     ),
 ]
 
@@ -118,7 +124,7 @@ def audit_ast(path):
 def main():
     t0 = time.time()
     print("=" * 92, flush=True)
-    print("HARBORTH BARRIER ATLAS (v1.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print("HARBORTH BARRIER ATLAS (v1.1.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
     print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
     print("=" * 92, flush=True)
 

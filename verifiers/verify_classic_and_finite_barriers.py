@@ -23,12 +23,19 @@ Classic, Finite-LP, and Restricted-Class Barriers on Harborth's Conjecture:
              H(l,m,n) across 8 finite sizes from K_{2,2,2}=0 through K_{8,8,8}=1584
              (6 cyclic blocks on K_{2,2,2..3,3,3}, 8 blocks on K_{4,4,4}, K_{6,6,6}, K_{8,8,8},
              and 10 blocks on K_{4,4,5}).
+  Section 6: Exact 2-edge rerouting slack audit on spherical octahedral Harborth drawings
+             of K_{4,4,4}, K_{6,6,6}, K_{8,8,8}: confirms macroscopic average slack
+             (3/4, 11/16, 29/44 of chi(uv)) when summed over all (u,v,w).
+  Section 7: Exact rational parity-preserving 1- & 2-vertex deletion + bipartite + 2/3-part
+             coarsening LP audit across tripartite and 4-partite graphs (all-even exact via
+             1-vertex deletion; every odd instance stays strictly below H).
 
 Run with:
     OMP_NUM_THREADS=1 python3 -B -O -W error verifiers/verify_classic_and_finite_barriers.py
 """
 
 from fractions import Fraction
+from functools import cmp_to_key
 from itertools import combinations
 from math import lcm
 
@@ -828,13 +835,292 @@ def verify_section_5_2page_attainment():
     print(f"[PASS] Section 5: Explicit deterministic 2-page Harborth attainment verified ({', '.join(checked)}).")
 
 
+# ---------------------------------------------------------------------------
+# Section 6: Exact 2-Edge Rerouting Slack on Octahedral Harborth K_{n,n,n}
+# ---------------------------------------------------------------------------
+def _dot3(u, v):
+    return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+
+
+def _cross3(u, v):
+    return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+
+
+def _det3(u, v, w):
+    return _dot3(u, _cross3(v, w))
+
+
+def _geodesic_cross(u1, v1, u2, v2):
+    n1 = _cross3(u1, v1)
+    n2 = _cross3(u2, v2)
+    s1, s2 = _dot3(n1, u2), _dot3(n1, v2)
+    t1, t2 = _dot3(n2, u1), _dot3(n2, v1)
+    require(s1 != 0 and s2 != 0 and t1 != 0 and t2 != 0, "Degenerate octahedral triple")
+    if (s1 > 0) == (s2 > 0) or (t1 > 0) == (t2 > 0):
+        return False
+    p = _cross3(n1, n2)
+    neg_p = (-p[0], -p[1], -p[2])
+
+    def on_minor(x, u, v, n):
+        return _dot3(_cross3(u, x), n) > 0 and _dot3(_cross3(x, v), n) > 0
+
+    return (on_minor(p, u1, v1, n1) and on_minor(p, u2, v2, n2)) or (
+        on_minor(neg_p, u1, v1, n1) and on_minor(neg_p, u2, v2, n2)
+    )
+
+
+def _build_oct_harborth(n):
+    h = n // 2
+    poles = [
+        (0, (1, 0, 0), (0, 2, 3)),
+        (0, (-1, 0, 0), (0, 2, 3)),
+        (1, (0, 1, 0), (3, 0, 2)),
+        (1, (0, -1, 0), (3, 0, 2)),
+        (2, (0, 0, 1), (2, 3, 0)),
+        (2, (0, 0, -1), (2, 3, 0)),
+    ]
+    S_BIG, S_MICRO, S_BASE, S_CLONE = 10**12, 10**3, 10**18, 10**10
+    pts, colors = [], []
+    for pid, (col, b, t) in enumerate(poles):
+        mj = (
+            (pid * 17 + 11) * (1 if pid % 2 == 0 else -1),
+            (pid * 29 + 23) * (1 if (pid // 2) % 2 == 0 else -1),
+            (pid * 43 + 37) * (1 if (pid // 3) % 2 == 0 else -1),
+        )
+        bj = (S_BIG * b[0] + S_MICRO * mj[0], S_BIG * b[1] + S_MICRO * mj[1], S_BIG * b[2] + S_MICRO * mj[2])
+        for m in range(h):
+            sc = S_CLONE * (2 * m + 1 - h)
+            bend = (m * m * 3 + pid + 1, m * m * 5 + 2, m * m * 7 + 3)
+            pts.append((S_BASE * bj[0] + sc * t[0] + bend[0], S_BASE * bj[1] + sc * t[1] + bend[1], S_BASE * bj[2] + sc * t[2] + bend[2]))
+            colors.append(col)
+    return pts, colors
+
+
+def verify_section_6_rerouting_slack():
+    expected = {
+        4: (60, Fraction(3, 4), 42, 48),
+        6: (432, Fraction(11, 16), 84, 108),
+        8: (1584, Fraction(29, 44), 138, 192),
+    }
+    summaries = []
+    for n, (exp_H, exp_ratio, exp_tight, exp_E) in expected.items():
+        pts, colors = _build_oct_harborth(n)
+        N = len(pts)
+        edges = [(i, j) for i in range(N) for j in range(i + 1, N) if colors[i] != colors[j]]
+        E = len(edges)
+        require(E == exp_E, f"Oct K_{n}: E={E} != {exp_E}")
+        edge_id = {e: idx for idx, e in enumerate(edges)}
+        cross_mask = [0] * E
+        inc_mask = [0] * N
+        for idx, (a, b) in enumerate(edges):
+            inc_mask[a] |= (1 << idx)
+            inc_mask[b] |= (1 << idx)
+        cr_tot = 0
+        for a in range(E):
+            u, v = edges[a]
+            for b in range(a + 1, E):
+                x, y = edges[b]
+                if u == x or u == y or v == x or v == y:
+                    continue
+                if _geodesic_cross(pts[u], pts[v], pts[x], pts[y]):
+                    cross_mask[a] |= (1 << b)
+                    cross_mask[b] |= (1 << a)
+                    cr_tot += 1
+        require(cr_tot == exp_H, f"Oct K_{n}: cr={cr_tot} != {exp_H}")
+
+        rot = {}
+        for w in range(N):
+            nbrs = [u for u in range(N) if colors[u] != colors[w]]
+            ref = pts[nbrs[0]]
+
+            def cmp_v(u, v):
+                hu = 0 if _det3(pts[w], ref, pts[u]) > 0 else 1
+                hv = 0 if _det3(pts[w], ref, pts[v]) > 0 else 1
+                if hu != hv:
+                    return -1 if hu < hv else 1
+                d = _det3(pts[w], pts[u], pts[v])
+                require(d != 0, "Coplanar rays at w")
+                return -1 if d > 0 else 1
+
+            rot[w] = [nbrs[0]] + sorted(nbrs[1:], key=cmp_to_key(cmp_v))
+
+        sum_chi = 0
+        sum_slack = 0
+        tight_edges = 0
+        for idx, (u, v) in enumerate(edges):
+            chi_uv = cross_mask[idx].bit_count()
+            sum_chi += chi_uv
+            best_s = None
+            c3 = 3 - colors[u] - colors[v]
+            for w in range(N):
+                if colors[w] != c3:
+                    continue
+                e_uw = edge_id[(min(u, w), max(u, w))]
+                e_wv = edge_id[(min(w, v), max(w, v))]
+                sym_disj = ((cross_mask[e_uw] ^ cross_mask[e_wv]) & ~(inc_mask[u] | inc_mask[v])).bit_count()
+                rw = rot[w]
+                pu, pv = rw.index(u), rw.index(v)
+                deg_w = len(rw)
+                rho = min((pv - pu - 1) % deg_w, (pu - pv - 1) % deg_w)
+                slack = sym_disj + rho - chi_uv
+                require(slack >= 0, f"Negative rerouting slack at n={n}")
+                sum_slack += slack
+                if best_s is None or slack < best_s:
+                    best_s = slack
+            if best_s == 0:
+                tight_edges += 1
+        # Exact ratio: (avg slack over all E*n triples) / (avg chi over all E edges) = sum_slack / (n * sum_chi)
+        ratio = Fraction(sum_slack, n * sum_chi)
+        require(ratio == exp_ratio, f"Rerouting slack ratio n={n}: {ratio} != {exp_ratio}")
+        require(tight_edges == exp_tight, f"Rerouting tight edges n={n}: {tight_edges} != {exp_tight}")
+        summaries.append(f"K_{{{n},{n},{n}}}:avg_slack/chi={ratio},tight={tight_edges}/{E}")
+    print(f"[PASS] Section 6: Exact 2-edge rerouting slack on octahedral Harborth verified ({'; '.join(summaries)}).")
+
+
+# ---------------------------------------------------------------------------
+# Section 7: Exact Parity-Preserving 1- & 2-Vertex Deletion + Coarsening LP
+# ---------------------------------------------------------------------------
+def harborth_multi(xs):
+    r = len(xs)
+    s = sum(xs)
+    c = sum(1 for x in xs if x % 2 == 1)
+    sum4 = sum(a * b * d * e for a, b, d, e in combinations(xs, 4))
+    c2 = c // 2
+    t_c = 3 * (c2 * (c2 - 1) // 2)
+    sum_ee = sum(xs[i] * xs[j] for i in range(r) for j in range(i + 1, r) if xs[i] % 2 == 0 and xs[j] % 2 == 0)
+    sum_eo = sum(xs[i] * xs[j] for i in range(r) for j in range(i + 1, r) if (xs[i] + xs[j]) % 2 == 1)
+    sum_oo = sum(xs[i] * xs[j] for i in range(r) for j in range(i + 1, r) if xs[i] % 2 == 1 and xs[j] % 2 == 1)
+    bracket = 3 * sum4 + t_c - (c // 2) * sum_ee - ((c - 1) // 2) * sum_eo - ((c - 2) // 2) * sum_oo
+    require(bracket % 8 == 0, f"Harborth bracket mod 8 != 0 on {xs}")
+    pair_term = sum(z(x) * z(s - x) for x in xs) - sum(z(xs[i]) * z(xs[j]) for i in range(r) for j in range(i + 1, r))
+    return bracket // 8 + pair_term
+
+
+def solve_lp_max_exact_bland(c_vec, A_le, b_le):
+    """Exact Fraction simplex with Bland's anti-cycling rule: max c^T x s.t. A x <= b, x >= 0 (b >= 0)."""
+    m = len(A_le)
+    n = len(c_vec)
+    tab = []
+    for i in range(m):
+        tab.append([Fraction(v) for v in A_le[i]] + [Fraction(1 if i == j else 0) for j in range(m)] + [Fraction(b_le[i])])
+    tab.append([-Fraction(v) for v in c_vec] + [Fraction(0)] * (m + 1))
+    basis = [n + i for i in range(m)]
+    ncols = n + m
+    while True:
+        piv_c = None
+        for j in range(ncols):
+            if tab[m][j] < 0:
+                piv_c = j
+                break
+        if piv_c is None:
+            break
+        piv_r = None
+        best_ratio = None
+        for i in range(m):
+            if tab[i][piv_c] > 0:
+                ratio = exact_frac_div(tab[i][ncols], tab[i][piv_c])
+                if best_ratio is None or ratio < best_ratio or (ratio == best_ratio and basis[i] < basis[piv_r]):
+                    best_ratio = ratio
+                    piv_r = i
+        require(piv_r is not None, "Unbounded deletion LP")
+        pv = tab[piv_r][piv_c]
+        tab[piv_r] = [exact_frac_div(v, pv) for v in tab[piv_r]]
+        for i in range(m + 1):
+            if i != piv_r and tab[i][piv_c] != 0:
+                fac = tab[i][piv_c]
+                tab[i] = [tab[i][j] - fac * tab[piv_r][j] for j in range(ncols + 1)]
+        basis[piv_r] = piv_c
+    return tab[m][ncols]
+
+
+def verify_section_7_deletion_coarsening_lp():
+    cases = [
+        ((4, 4, 4), 60, Fraction(60, 1)),
+        ((4, 4, 5), 92, Fraction(89, 1)),
+        ((4, 4, 7), 168, Fraction(7080, 43)),
+        ((4, 5, 5), 136, Fraction(644, 5)),
+        ((5, 5, 5), 192, Fraction(2040, 11)),
+        ((3, 4, 5), 62, Fraction(229, 4)),
+        ((2, 2, 2, 2), 6, Fraction(6, 1)),
+        ((3, 3, 3, 3), 82, Fraction(153, 2)),
+        ((4, 4, 4, 4), 312, Fraction(312, 1)),
+    ]
+    out = []
+    for xs, exp_H, exp_opt in cases:
+        r = len(xs)
+        s = sum(xs)
+        require(harborth_multi(xs) == exp_H, f"H{xs} != {exp_H}")
+        # Crossing types: (kind, mult_dict, matching_or_None)
+        # For r = 4, separate the 3 distinct 4-color matchings (total 6 + 12 + 3 = 21 types)!
+        types = []
+        for i, j in combinations(range(r), 2):
+            if xs[i] >= 2 and xs[j] >= 2:
+                types.append(("22", {i: 2, j: 2}, ((i, j), (i, j))))
+        for i in range(r):
+            if xs[i] >= 2:
+                for j, k in combinations([t for t in range(r) if t != i], 2):
+                    types.append(("211", {i: 2, j: 1, k: 1}, ((i, j), (i, k))))
+        for a, b, c, d in combinations(range(r), 4):
+            for m_pair in (((a, b), (c, d)), ((a, c), (b, d)), ((a, d), (b, c))):
+                types.append(("1111", {a: 1, b: 1, c: 1, d: 1}, m_pair))
+        if r == 4:
+            require(len(types) == 21, f"Expected 21 matching-resolved types for r=4, got {len(types)}")
+
+        ops = []
+        for i in range(r):
+            if xs[i] >= 2:
+                x2 = list(xs); x2[i] -= 1
+                ops.append((harborth_multi(tuple(x2)), [Fraction(xs[i] - md.get(i, 0), xs[i]) for _, md, _ in types]))
+            if xs[i] >= 3:
+                x2 = list(xs); x2[i] -= 2
+                den = xs[i] * (xs[i] - 1) // 2
+                ops.append((harborth_multi(tuple(x2)), [Fraction((xs[i] - md.get(i, 0)) * (xs[i] - md.get(i, 0) - 1) // 2, den) for _, md, _ in types]))
+        for i, j in combinations(range(r), 2):
+            if xs[i] >= 2 and xs[j] >= 2:
+                x2 = list(xs); x2[i] -= 1; x2[j] -= 1
+                ops.append((harborth_multi(tuple(x2)), [Fraction((xs[i] - md.get(i, 0)) * (xs[j] - md.get(j, 0)), xs[i] * xs[j]) for _, md, _ in types]))
+            ops.append((z(xs[i]) * z(xs[j]), [Fraction(1 if (kind == "22" and md.get(i, 0) == 2 and md.get(j, 0) == 2) else 0) for kind, md, _ in types]))
+        for i in range(r):
+            ops.append((z(xs[i]) * z(s - xs[i]), [Fraction(1 if md.get(i, 0) == 2 else 0) for _, md, _ in types]))
+        if r == 4:
+            for mask in range(1, (1 << (r - 1)) - 1):
+                p0 = set([0] + [i for i in range(1, r) if (mask >> (i - 1)) & 1 == 0])
+                p1 = set(i for i in range(1, r) if (mask >> (i - 1)) & 1 == 1)
+                if len(p0) <= 1 or len(p1) <= 1:
+                    continue
+                rhs = z(sum(xs[i] for i in p0)) * z(sum(xs[i] for i in p1))
+                # Exact survival of matching ((u1,v1),(u2,v2)): BOTH edges must cross (p0 | p1)!
+                vec = [
+                    Fraction(1 if (((e1[0] in p0) != (e1[1] in p0)) and ((e2[0] in p0) != (e2[1] in p0))) else 0)
+                    for _, _, (e1, e2) in types
+                ]
+                ops.append((rhs, vec))
+            for i, j in combinations(range(4), 2):
+                rem = [k for k in range(4) if k not in (i, j)]
+                rhs = harborth_H(xs[i] + xs[j], xs[rem[0]], xs[rem[1]])
+                ij = {i, j}
+                # Exact survival under merging i+j: NEITHER edge may connect i and j!
+                vec = [
+                    Fraction(1 if ({e1[0], e1[1]} != ij and {e2[0], e2[1]} != ij) else 0)
+                    for _, _, (e1, e2) in types
+                ]
+                ops.append((rhs, vec))
+
+        opt = solve_lp_max_exact_bland([op[0] for op in ops], [[op[1][ti] for op in ops] for ti in range(len(types))], [Fraction(1)] * len(types))
+        require(opt == exp_opt, f"Deletion LP K_{xs}: got {opt} != {exp_opt}")
+        out.append(f"K_{xs}:{opt}/{exp_H}")
+    print(f"[PASS] Section 7: Exact 1/2-vertex deletion + bipartite + 2/3-part coarsening LP barrier verified ({', '.join(out)}).")
+
+
 def main():
     verify_section_1_scalar_and_decoupled()
     verify_section_2_k447_phantom()
     verify_section_3_k455()
     verify_section_4_no_kedge()
     verify_section_5_2page_attainment()
-    print("\nALL 5 CLASSIC & FINITE BARRIER SECTIONS PASSED 100% (PURE PYTHON STDLIB, ZERO FLOATS, ZERO ASSERTS).")
+    verify_section_6_rerouting_slack()
+    verify_section_7_deletion_coarsening_lp()
+    print("\nALL 7 CLASSIC & FINITE BARRIER SECTIONS PASSED 100% (PURE PYTHON STDLIB, ZERO FLOATS, ZERO ASSERTS).")
 
 
 if __name__ == "__main__":
