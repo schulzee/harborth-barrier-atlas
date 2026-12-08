@@ -1,22 +1,23 @@
 # A Barrier Atlas for Harborth's Conjecture: What Works, What Fails, and Why
 
 **Author:** Thomas Schulze  
-Self-contained research synthesis (`v1.1.0`), standalone LaTeX monograph ([`paper/paper_barrier_atlas.pdf`](paper/paper_barrier_atlas.pdf) / [`paper/paper_barrier_atlas.tex`](paper/paper_barrier_atlas.tex)), and pure-Python standard-library verification suite (`run_all_barrier_atlas.py`, 4 verifiers / 17 sections, zero floats, zero `/` division operators, zero `assert` statements, zero NumPy; typical runtime ~20–35 s on Python 3.12 depending on hardware).
+Self-contained research synthesis (`v2.0.0`), standalone LaTeX monograph ([`paper/paper_barrier_atlas.pdf`](paper/paper_barrier_atlas.pdf) / [`paper/paper_barrier_atlas.tex`](paper/paper_barrier_atlas.tex)), and pure-Python standard-library verification suite (`run_all_barrier_atlas.py`, 6 verifiers / 27 sections, zero floats, zero `/` division operators, zero `assert` statements, zero NumPy / NetworkX; typical runtime ~25–45 s on Python 3.12 depending on hardware).
 
 > **Important Epistemic & AI-Provenance Notice:** Harborth's conjecture for general $l \ge 3$ remains **open**. All positive lower bounds, proved obstructions, verification scripts, and monographs in this series were developed with substantial assistance from automated AI mathematical reasoning systems. In the tables below, `[2-ref]` / `[1-ref]` indicate automated audits by two / one independent AI referee models, and `[unref]` indicates un-refereed computational or exploratory results. **Neither this monograph nor any companion repository has yet been refereed by a human mathematician.**
 
 ---
 
-## 1. What Works (Positive Baseline Across Five Live Companion Repositories)
+## 1. What Works (Positive Baseline Across Six Live Companion Repositories)
 
 | Companion Repository | Version | Headline Verified Result | Technology |
 |---|---|---|---|
 | [`harborth-k33n`](https://github.com/schulzee/harborth-k33n) | `v1.1.1` | Unconditional classical $\mathrm{cr}(K_{3,3,n}) = H(3,3,n)$ for all $n \ge 1$ | Zero-SAT core peeling + Kleitman $K_{6,n}$ + Tutte |
 | [`harborth-knnn-flag`](https://github.com/schulzee/harborth-knnn-flag) | `v3.1.0` | General topological $\liminf \mathrm{cr}(K_{n,n,n})/H(n,n,n)$: **`> 0.956282`** (pure), **`> 0.958889`** (Balogh et al.), **`> 0.966121`** ($+G_1$ Zar.); $\gamma_8^{\mathrm{v2}}(0) > 0.958092$; exact stability refutations (Thms. 1.6–1.8) | $m=7$ tripartite ($164{,}909$ flags) & $m=8$ bipartite ($357{,}491$ flags) exact integer SOS |
 | [`harborth-k444-k446`](https://github.com/schulzee/harborth-k444-k446) | `v1.0.0` | Unconditional classical $\mathrm{cr}(K_{4,4,4})=60$, $\mathrm{cr}(K_{4,4,5})=92$, $\mathrm{cr}(K_{4,4,6})=124$ | $9{,}098$ `lrat-check` proofs ($56.24\text{ GiB}$), $3{,}240$ dual LPs, Reduction Lemma `F1–F11` |
+| [`harborth-k44n-woodall-horizon`](https://github.com/schulzee/harborth-k44n-woodall-horizon) | `v1.0.0` | Unconditional classical $\mathrm{cr}(K_{4,4,7})=168$, $\mathrm{cr}(K_{4,4,8})=212$, $\mathrm{cr}(K_{4,4,9})=268$, $\mathrm{cr}(K_{4,4,10})=324$, General Reversed-Pair Peeling, & Even-Part Horizon Collapse (DOI `10.5281/zenodo.24944585`) | Woodall 1993 + `203` `lrat-check` proofs + exact `__int128` PSD/B&B + Lean 4.33.1 |
 | [`harborth-conjd`](https://github.com/schulzee/harborth-conjd) | `v4.0.0` | All-$N \ge 5$ $e_2 \le 2$, all $e_2 \le 4$ through $N = 21$, and full $N \le 15$ & $N = 17$ unbalanced polynomial detectors (Conjecture D) + Lean 4 algebraic core | Exact rational / $\mathbb{F}_2$ Laurent coalescing + Lean 4.33.1 |
 | [`harborth-knnn-pure`](https://github.com/schulzee/harborth-knnn-pure) | `v2.0.0` | Zero-computer pure-math bounds (mod. Schaefer--Štefankovič, 2026): unrestricted $\liminf \mathrm{iocr}/A \ge 389/500 = \mathbf{0.778000}$ ($> 7/9$); good drawings $\liminf \mathrm{cr}/A \ge 427{,}001/540{,}000 > \mathbf{0.7907425}$ | Elementary zero-computer parity, Fubini, and block-superadditivity proofs |
-| *Workspace zero-flag follow-ups* | *(un-packaged)* | Modulo ordinary bipartite Zarankiewicz: **`> 0.860269`** balanced and **`>= 0.860268`** uniform (`[2-ref]`). Modulo **bipartite $\mathrm{iocr}$ Zarankiewicz** ($\gamma_{\mathrm{iocr}}=1$): **`> 0.876198`** ordinary $\mathrm{cr}$ and **`> 0.863080`** unrestricted $\mathrm{iocr}$ (`[1-ref]`) | Elementary $m=6$ rotation algebra + bipartite Zarankiewicz / $\mathrm{iocr}$ parity cancellation |
+| *Workspace follow-ups* | *(un-packaged)* | Unconditional classical Woodall horizons $\mathrm{cr}(K_{2,5,5..10}) = 56, 78, 109, 140, 180, 220$, $\mathrm{cr}(K_{3,4,4..10}) = 40, 62, 86, 117, 150, 190, 232$, and $\mathrm{cr}(K_{3,5,5}) = 92$ (`[1-ref]`); zero-flag balanced `> 0.860269` (`[2-ref]`) / `> 0.876198` (`[1-ref]`) | Core-coupled B&B + 41-bit SWAR + `#124` peeling + $m=6$ rotation algebra |
 
 **Literature context:** Ho (2004) showed Zarankiewicz for $K_{7,n}$ ($n \le 20$) implies $\mathrm{cr}(K_{3,3,n}) = H(3,3,n)$ (our `harborth-k33n` proof is independent and unconditional classical, using only Kleitman's 1970 $K_{6,n}$); Ho (2008) proved Zarankiewicz implies $\mathrm{cr}(K_{1,m,n}) = H(1,m,n)$ whenever at least one of $m,n$ is even, and Yang–Wang (2021) completed the odd–odd case (together covering all $m,n$); Yang et al. (2022) proved the analogous reduction for $K_{1,1,m,n}$ with $m,n$ even. Late-2026 preprints (OpenAI, Balko, Salazar, Schaefer–Štefankovič) claim complete proofs of Zarankiewicz and Harary–Hill; pending conventional peer review, all Zarankiewicz-dependent bounds here remain explicitly labeled as conditional.
 
@@ -24,7 +25,7 @@ Self-contained research synthesis (`v1.1.0`), standalone LaTeX monograph ([`pape
 
 ---
 
-## 2. What Fails and Why (Six Audited Barrier Categories)
+## 2. What Fails and Why (Seven Audited Barrier Categories)
 
 | Category | Proved Barrier / Tested Dead End | Audit Level | Verification Scope |
 |---|---|---|---|
@@ -34,12 +35,13 @@ Self-contained research synthesis (`v1.1.0`), standalone LaTeX monograph ([`pape
 | **IV. Surgery, Rerouting & Peeling** | Optimal rectilinear $K_{3,3,3..3,4,4}$ with no optimal $K_{2,m,n}$ deletion; $\mathcal{F}_4$-exclusion refuted (`23.24%` $\mathcal{F}_4$, `0.82737` pairwise ceiling); summed 2-edge rerouting has `65.9%–75.0%` average slack on octahedral Harborth $K_{4,4,4..8,8,8}$; Split-Disk refutes linear single-cut peeling $M_A + c E_A \ge L_{0,A}$ for every $c > 0$; decoupled 3-cut copositivity permits `23/24`; Woodall $D_6 - 3J$ non-copositive (`416/139 < 3`); clean-pair, even-cycle, $c^*=4$, and $\sqrt{2}$ walls. | `PROVED` (`[1-ref]`/`[2-ref]`/`[unref]`) | Bundled Secs. 1 & 6 (`23/24` phantom, Split-Disk formula checks, rerouting slack) + external workspace proofs |
 | **V. Finite Subset-LP & Deletion Beyond $K_{4,4,6}$** | $K_{4,4,7}$ flat fractional phantom (`166 < 168`, `120/120` cuts); $K_{4,5,5}$ 6-sector LP (`89`/`99` rows) sits at `644/5 = 128.8` with **`404` canonical $B \leftrightarrow C$ even-parity phantoms** at `129`; exact 21-type matching-resolved 1/2-vertex deletion + bipartite + 2/3-part coarsening induction LP (taking Harborth/Zarankiewicz RHS as assumed inputs) closes all-even sizes but stays strictly below $H$ on every tested odd size (`89<92`, `7080/43<168`, `644/5<136`, `2040/11<192`, `153/2<82`). | `PROVED` (`[unref]`) | Bundled (`verify_classic_and_finite_barriers.py` Secs. 2, 3, 7) |
 | **VI. $k$-Edges & 2-Page Witnesses** | Missing monochromatic diagonals in $K_{2,2}$ kill any linear identity in the 19-feature quadratic edge-color $k$-edge basis on $K_{2,2,3}$ and $K_{3,3,3}$; restricted positive-pole shellability search on $D_{\mathrm{oct}}(4,4,4)$ gives $s \le 3$. **Positive:** 8 explicit finite 2-page drawings attain exact $H(l,m,n)$ (`6` blocks on $K_{2,2,2..3,3,3}$, `8` blocks on $K_{4,4,4}, K_{6,6,6}, K_{8,8,8}=1{,}584$, `10` blocks on $K_{4,4,5}=92$). | `PROVED` (`[unref]`) | Bundled (`verify_classic_and_finite_barriers.py` Secs. 4–5; shellability external) |
+| **VII. Zarankiewicz Copositivity ($K_{7,n}$ & $K_{8,n}$)** | **Exact 3-Body Spherical Barriers:** 11-rot $y_7$ gives $Q_3^{(7)}(y_7) = 31/7 < 9/2$ with $\Delta_3 \equiv 0$ on `286/286` Euler-verified spherical $K_{3,7}$ drawings; 14-rot $y_8$ gives $Q_3^{(8)}(y_8) = 59959/10018 < 461/77 < 6$ with $\Delta_3 \equiv 0$ on `560/560` spherical $K_{3,8}$ drawings (plus `1667/278 < 6` for $\max(D_8, 3)$). **All-Finite-$k$ Two-Sided $\mathbb{F}_2$ Barrier ($K_{7,n}$):** Fixed 10-rot $y^*$ satisfies $Q_k^{\mathbb{F}_2}(y^*) \le \frac{9}{2} - \frac{3}{100}(\frac{3}{4})^{k-2} < \frac{9}{2}$ for **every finite $k \ge 2$**, plus exact LRAT-certified 4-/5-body values $Q_4^{\mathbb{F}_2}(y_7) = 861401/194481$, $Q_4^{\mathbb{F}_2}(y_{10}) = 129/29$, $Q_5^{\mathbb{F}_2}(y_{10}) = 365038833/82044596 < 9/2$. | `PROVED` (`[1-ref]`) | Bundled (`verify_d7_d8_3body_barrier.py` [4 secs, `846/846` Euler $V-E+F=2$] & `verify_d7_all_k_copositivity_barrier.py` [6 secs, built-in LRAT]) |
 
 ---
 
-## 3. Reproducing the Entire Bundled Verification Suite (~20–35 s on Python 3.12)
+## 3. Reproducing the Entire Bundled Verification Suite (~25–45 s on Python 3.12)
 
-Requirements: **Python 3.10+ only** (100% CPython standard library; zero NumPy, zero external dependencies, zero float literals, zero `/` division operators, zero `assert` statements).
+Requirements: **Python 3.10+ only** (100% CPython standard library; zero NumPy, zero NetworkX, zero external dependencies, zero float literals, zero `/` division operators, zero `assert` statements).
 
 ```bash
 python3 -B -O run_all_barrier_atlas.py
@@ -47,12 +49,14 @@ python3 -B -O run_all_barrier_atlas.py
 
 The runner enforces:
 1. **Exact-inventory `SHA256SUMS` verification** (rejects missing files, extra unhashed files, duplicate entries, or hash mismatches across every release file);
-2. **AST hygiene audit** (`floats = 0`, `'/' = 0`, `assert = 0`) across all four verifiers;
-3. **Live execution under `python3 -B -O -W error`** with explicit completion-marker checks and empty-`stderr` enforcement across all four verifiers (17 sections total):
+2. **AST hygiene audit** (`floats = 0`, `'/' = 0`, `assert = 0`) across all six verifiers;
+3. **Live execution under `python3 -B -O -W error`** with explicit completion-marker checks and empty-`stderr` enforcement across all six verifiers (27 sections total):
    - [`verifiers/verify_tet4_oct6_exact_stability_barrier.py`](verifiers/verify_tet4_oct6_exact_stability_barrier.py) — One-sided $\mathrm{Tet}(4)+\text{weighted }\mathrm{Oct}(6)$ exact stability refutation (4 sections);
    - [`verifiers/verify_twosided_and_threecut_refutations.py`](verifiers/verify_twosided_and_threecut_refutations.py) — Two-sided bipartite ($K_{24k,24k}$) & tripartite three-cut rigidity ($K_{12k,12k,12k}$) refutations (2 sections, `72` `require` calls, `32,400 + 34,416` Case-1 checks, `0` triple crossings);
    - [`verifiers/verify_ss_tripartite_obstructions.py`](verifiers/verify_ss_tripartite_obstructions.py) — Coupled 3-axis $S_{\mathrm{3axis}}$ equivalence-class counts, abstract $\mathbb{F}_2$ and exact rational $\mathbb{Q}$ $\mathcal{I}_{\mathrm{strong}}(K_{3,3,3})$ (`163/432`, `pure_bip = 3/108`, `pure_mix = 72/324`), and `Nested_6ray` / Unbalanced 6-Ray $\bar\rho$ witnesses (4 sections);
-   - [`verifiers/verify_classic_and_finite_barriers.py`](verifiers/verify_classic_and_finite_barriers.py) — Jittered finite two-sided cylindrical good drawings (`n=6,8,12,16`, `0` triple crossings), Split-Disk deficit formula evaluation & `23/24` phantom, $K_{4,4,7}$ phantom (`120/120`), $K_{4,5,5}$ exact LP (`89`/`99` rows, `644/5`) + `404` canonical even-parity phantoms at `129`, 19-feature quadratic $k$-edge non-existence, 8 exact finite 2-page Harborth witnesses through $K_{8,8,8}=1{,}584$, exact 2-edge rerouting slack on octahedral Harborth $K_{4,4,4..8,8,8}$, and exact 1/2-vertex deletion + 2/3-part coarsening LP barriers (7 sections).
+   - [`verifiers/verify_classic_and_finite_barriers.py`](verifiers/verify_classic_and_finite_barriers.py) — Jittered finite two-sided cylindrical good drawings (`n=6,8,12,16`, `0` triple crossings), Split-Disk deficit formula evaluation & `23/24` phantom, $K_{4,4,7}$ phantom (`120/120`), $K_{4,5,5}$ exact LP (`89`/`99` rows, `644/5`) + `404` canonical even-parity phantoms at `129`, 19-feature quadratic $k$-edge non-existence, 8 exact finite 2-page Harborth witnesses through $K_{8,8,8}=1{,}584$, exact 2-edge rerouting slack on octahedral Harborth $K_{4,4,4..8,8,8}$, and exact 1/2-vertex deletion + 2/3-part coarsening LP barriers (7 sections);
+   - [`verifiers/verify_d7_d8_3body_barrier.py`](verifiers/verify_d7_d8_3body_barrier.py) — Exact 3-body ($K_{3,7}$ & $K_{3,8}$) spherical copositivity barriers on $D_7, D_{7,\mathrm{peel}}, D_8$ (`846/846` explicit spherical drawings certified from scratch via pure-stdlib Euler's formula $V - E + F = 2$ and facial-cycle checks + `data/d7_d8_3body_spherical_witnesses.json.gz`, 4 sections);
+   - [`verifiers/verify_d7_all_k_copositivity_barrier.py`](verifiers/verify_d7_all_k_copositivity_barrier.py) — All-finite-$k$ two-sided $\mathbb{F}_2$ copositivity barrier $Q_k^{\mathbb{F}_2}(y^*) \le \frac{9}{2} - \frac{3}{100}(\frac{3}{4})^{k-2} < \frac{9}{2}$, exact 4-/5-body evaluations with built-in pure-Python LRAT UNSAT verification, and 23-realization catalog checks (`data/d7_all_k_barrier_witnesses.json.gz`, 6 sections).
 
 ---
 

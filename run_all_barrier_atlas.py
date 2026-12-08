@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Master standalone verification runner for the Harborth Barrier Atlas (v1.1.0).
+"""Master standalone verification runner for the Harborth Barrier Atlas (v2.0.0).
 
 Verifies:
   1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
      (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
   2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
-     on all four pure-Python standard-library verifiers.
-  3. Live execution under `python3 -B -O -W error` of all four verifiers, enforcing
+     on all six pure-Python standard-library verifiers.
+  3. Live execution under `python3 -B -O -W error` of all six verifiers (27 sections), enforcing
      exit code 0, empty stderr, AND explicit completion markers in stdout:
      - verifiers/verify_tet4_oct6_exact_stability_barrier.py
      - verifiers/verify_twosided_and_threecut_refutations.py
      - verifiers/verify_ss_tripartite_obstructions.py
      - verifiers/verify_classic_and_finite_barriers.py
+     - verifiers/verify_d7_d8_3body_barrier.py
+     - verifiers/verify_d7_all_k_copositivity_barrier.py
 
 Usage:
     python3 -B -O run_all_barrier_atlas.py
@@ -47,6 +49,16 @@ VERIFIERS = [
         "Classic, K_{4,4,7}, K_{4,5,5}, k-edge, 2-page, rerouting & deletion-LP barriers",
         "verify_classic_and_finite_barriers.py",
         "ALL 7 CLASSIC & FINITE BARRIER SECTIONS PASSED 100%",
+    ),
+    (
+        "Exact 3-body (K_{3,7} & K_{3,8}) Woodall copositivity barriers (846 Euler V-E+F==2 drawings)",
+        "verify_d7_d8_3body_barrier.py",
+        "ALL 4 3-BODY BARRIER SECTIONS PASSED 100%",
+    ),
+    (
+        "All-finite-k two-sided F_2 copositivity barrier on K_{7,n} (incl. pure-Python LRAT checks)",
+        "verify_d7_all_k_copositivity_barrier.py",
+        "ALL 6 SECTIONS PASSED 100%",
     ),
 ]
 
@@ -124,7 +136,7 @@ def audit_ast(path):
 def main():
     t0 = time.time()
     print("=" * 92, flush=True)
-    print("HARBORTH BARRIER ATLAS (v1.1.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print("HARBORTH BARRIER ATLAS (v2.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
     print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
     print("=" * 92, flush=True)
 
