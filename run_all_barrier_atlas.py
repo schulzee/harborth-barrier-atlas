@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Master standalone verification runner for the Harborth Barrier Atlas (v2.0.0).
+"""Master standalone verification runner for the Harborth Barrier Atlas (v3.0.0).
 
 Verifies:
   1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
      (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
   2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
-     on all six pure-Python standard-library verifiers.
-  3. Live execution under `python3 -B -O -W error` of all six verifiers (27 sections), enforcing
+     on all seven pure-Python standard-library verifiers.
+  3. Live execution under `python3 -B -O -W error` of all seven verifiers (31 sections), enforcing
      exit code 0, empty stderr, AND explicit completion markers in stdout:
      - verifiers/verify_tet4_oct6_exact_stability_barrier.py
      - verifiers/verify_twosided_and_threecut_refutations.py
@@ -14,6 +14,7 @@ Verifies:
      - verifiers/verify_classic_and_finite_barriers.py
      - verifiers/verify_d7_d8_3body_barrier.py
      - verifiers/verify_d7_all_k_copositivity_barrier.py
+     - verifiers/verify_harborth_barriers_cat8.py
 
 Usage:
     python3 -B -O run_all_barrier_atlas.py
@@ -59,6 +60,11 @@ VERIFIERS = [
         "All-finite-k two-sided F_2 copositivity barrier on K_{7,n} (incl. pure-Python LRAT checks)",
         "verify_d7_all_k_copositivity_barrier.py",
         "ALL 6 SECTIONS PASSED 100%",
+    ),
+    (
+        "Category VIII barriers (odd K_{4,4,2r+1} rank-1, Path A Witt, Path C 9-block/Hankel, Q_k antipodal)",
+        "verify_harborth_barriers_cat8.py",
+        "ALL 4 CATEGORY VIII BARRIER SECTIONS PASSED 100%",
     ),
 ]
 
@@ -136,7 +142,7 @@ def audit_ast(path):
 def main():
     t0 = time.time()
     print("=" * 92, flush=True)
-    print("HARBORTH BARRIER ATLAS (v2.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print("HARBORTH BARRIER ATLAS (v3.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
     print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
     print("=" * 92, flush=True)
 
