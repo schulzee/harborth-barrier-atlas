@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Master standalone verification runner for the Harborth Barrier Atlas (v3.0.0).
+"""Master standalone verification runner for the Harborth Barrier Atlas (v4.0.0).
 
 Verifies:
   1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
      (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
   2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
-     on all seven pure-Python standard-library verifiers.
-  3. Live execution under `python3 -B -O -W error` of all seven verifiers (31 sections), enforcing
+     on all nine pure-Python standard-library verifiers.
+  3. Live execution under `python3 -B -O -W error` of all nine verifiers (41 sections), enforcing
      exit code 0, empty stderr, AND explicit completion markers in stdout:
      - verifiers/verify_tet4_oct6_exact_stability_barrier.py
      - verifiers/verify_twosided_and_threecut_refutations.py
@@ -15,6 +15,8 @@ Verifies:
      - verifiers/verify_d7_d8_3body_barrier.py
      - verifiers/verify_d7_all_k_copositivity_barrier.py
      - verifiers/verify_harborth_barriers_cat8.py
+     - verifiers/verify_harborth_barriers_cat9.py
+     - verifiers/verify_direction6_geodesic_gmatrix_barrier.py
 
 Usage:
     python3 -B -O run_all_barrier_atlas.py
@@ -66,6 +68,16 @@ VERIFIERS = [
         "verify_harborth_barriers_cat8.py",
         "ALL 4 CATEGORY VIII BARRIER SECTIONS PASSED 100%",
     ),
+    (
+        "Category IX barriers IX.1/2/3/5/6 (real P^2*Delta SDP, raw JRC, l=3 gap/dual routing, char-2 embedding/tau_D, Felsner)",
+        "verify_harborth_barriers_cat9.py",
+        "ALL 5 CATEGORY IX BARRIER SECTIONS PASSED 100%",
+    ),
+    (
+        "Category IX barrier IX.4 (geodesic 3-colored Streltsova-Wagner g-matrix barrier, 8 exact-Q LP primal witnesses)",
+        "verify_direction6_geodesic_gmatrix_barrier.py",
+        "ALL 5 GEODESIC g-MATRIX BARRIER SECTIONS PASSED 100%",
+    ),
 ]
 
 
@@ -88,9 +100,17 @@ def sha256_file(path):
 def collect_disk_inventory():
     inv = set()
     for dirpath, dirnames, filenames in os.walk(SCRIPT_DIR):
-        dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__")]
+        dirnames[:] = [d for d in dirnames if d != ".git"]
+        require(
+            "__pycache__" not in dirnames,
+            f"Unexpected __pycache__ directory in release tree: {os.path.relpath(os.path.join(dirpath, '__pycache__'), SCRIPT_DIR)}",
+        )
         for fn in filenames:
-            if fn in ("SHA256SUMS", ".DS_Store"):
+            require(
+                fn != ".DS_Store" and not fn.endswith(".pyc"),
+                f"Unexpected cache/metadata file in release tree: {os.path.relpath(os.path.join(dirpath, fn), SCRIPT_DIR)}",
+            )
+            if fn == "SHA256SUMS":
                 continue
             rel = os.path.relpath(os.path.join(dirpath, fn), SCRIPT_DIR).replace(os.sep, "/")
             inv.add(rel)
@@ -140,9 +160,13 @@ def audit_ast(path):
 
 
 def main():
+    require(
+        sys.version_info >= (3, 10),
+        f"Python 3.10+ is required for the full 9-verifier suite (found {sys.version.split()[0]}; legacy verifier uses int.bit_count()).",
+    )
     t0 = time.time()
     print("=" * 92, flush=True)
-    print("HARBORTH BARRIER ATLAS (v3.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print("HARBORTH BARRIER ATLAS (v4.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
     print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
     print("=" * 92, flush=True)
 

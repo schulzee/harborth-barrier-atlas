@@ -6,8 +6,8 @@ authors:
   - family-names: Schulze
     given-names: Thomas
 repository-code: "https://github.com/schulzee/harborth-barrier-atlas"
-version: "3.0.0"
-date-released: "2026-12-08"
+version: "4.0.0"
+date-released: "2026-12-09"
 license: MIT
 keywords:
   - crossing number
