@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Master standalone verification runner for the Harborth Barrier Atlas (v4.0.0).
+"""Master standalone verification runner for the Harborth Barrier Atlas (v5.0.0).
 
 Verifies:
   1. Fail-closed exact-inventory SHA256SUMS digest check across EVERY release file
      (rejecting missing files, extra unhashed files, duplicate manifest entries, or hash mismatches).
   2. Strict AST hygiene audit (0 float literals, 0 '/' operators, 0 assert statements)
-     on all nine pure-Python standard-library verifiers.
-  3. Live execution under `python3 -B -O -W error` of all nine verifiers (41 sections), enforcing
+     on all ten pure-Python standard-library verifiers, plus 0 '//' operators on the
+     three Category IX & X verifiers.
+  3. Live execution under `python3 -B -O -W error` of all ten verifiers (45 sections), enforcing
      exit code 0, empty stderr, AND explicit completion markers in stdout:
      - verifiers/verify_tet4_oct6_exact_stability_barrier.py
      - verifiers/verify_twosided_and_threecut_refutations.py
@@ -17,6 +18,7 @@ Verifies:
      - verifiers/verify_harborth_barriers_cat8.py
      - verifiers/verify_harborth_barriers_cat9.py
      - verifiers/verify_direction6_geodesic_gmatrix_barrier.py
+     - verifiers/verify_harborth_barriers_cat10.py
 
 Usage:
     python3 -B -O run_all_barrier_atlas.py
@@ -78,7 +80,18 @@ VERIFIERS = [
         "verify_direction6_geodesic_gmatrix_barrier.py",
         "ALL 5 GEODESIC g-MATRIX BARRIER SECTIONS PASSED 100%",
     ),
+    (
+        "Category X barriers X.1-X.4 (4/9 Tutte-Wu packing, S_hat rigidity, Harborth parity +0 ILP, 3-hole blowup & sum E=sum F>0)",
+        "verify_harborth_barriers_cat10.py",
+        "ALL 4 CATEGORY X STRUCTURAL BARRIERS (X.1-X.4) VERIFIED 100% EXACTLY!",
+    ),
 ]
+
+ZERO_FLOORDIV_VERIFIERS = {
+    "verify_harborth_barriers_cat9.py",
+    "verify_direction6_geodesic_gmatrix_barrier.py",
+    "verify_harborth_barriers_cat10.py",
+}
 
 
 def require(cond, msg):
@@ -110,9 +123,9 @@ def collect_disk_inventory():
                 fn != ".DS_Store" and not fn.endswith(".pyc"),
                 f"Unexpected cache/metadata file in release tree: {os.path.relpath(os.path.join(dirpath, fn), SCRIPT_DIR)}",
             )
-            if fn == "SHA256SUMS":
-                continue
             rel = os.path.relpath(os.path.join(dirpath, fn), SCRIPT_DIR).replace(os.sep, "/")
+            if rel == "SHA256SUMS":
+                continue
             inv.add(rel)
     return inv
 
@@ -152,21 +165,28 @@ def audit_ast(path):
         tree = ast.parse(f.read(), filename=path)
     floats = sum(isinstance(n, ast.Constant) and isinstance(n.value, float) for n in ast.walk(tree))
     divs = sum(isinstance(n, ast.Div) for n in ast.walk(tree))
+    floordivs = sum(isinstance(n, ast.FloorDiv) for n in ast.walk(tree))
     asserts = sum(isinstance(n, ast.Assert) for n in ast.walk(tree))
+    fname = os.path.basename(path)
     require(
         floats == 0 and divs == 0 and asserts == 0,
-        f"AST hygiene failure in {os.path.basename(path)}: floats={floats}, div={divs}, assert={asserts}",
+        f"AST hygiene failure in {fname}: floats={floats}, div={divs}, assert={asserts}",
     )
+    if fname in ZERO_FLOORDIV_VERIFIERS:
+        require(
+            floordivs == 0,
+            f"AST strict hygiene failure in {fname}: floordiv={floordivs}",
+        )
 
 
 def main():
     require(
         sys.version_info >= (3, 10),
-        f"Python 3.10+ is required for the full 9-verifier suite (found {sys.version.split()[0]}; legacy verifier uses int.bit_count()).",
+        f"Python 3.10+ is required for the full 10-verifier suite (found {sys.version.split()[0]}; legacy verifier uses int.bit_count()).",
     )
     t0 = time.time()
     print("=" * 92, flush=True)
-    print("HARBORTH BARRIER ATLAS (v4.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
+    print("HARBORTH BARRIER ATLAS (v5.0.0) — STANDALONE PURE-PYTHON VERIFICATION SUITE", flush=True)
     print(f"Python: {sys.version.split()[0]} | Flags: -B -O -W error | Zero NumPy / Zero Floats / Zero Asserts", flush=True)
     print("=" * 92, flush=True)
 
@@ -175,7 +195,7 @@ def main():
 
     for _, fname, _ in VERIFIERS:
         audit_ast(os.path.join(VER_DIR, fname))
-    print(f"[AST AUDIT]  All {len(VERIFIERS)}/{len(VERIFIERS)} verifiers clean (floats=0, '/'=0, assert=0).\n", flush=True)
+    print(f"[AST AUDIT]  All {len(VERIFIERS)}/{len(VERIFIERS)} verifiers clean (floats=0, '/'=0, assert=0; Cat IX & X '//'=0).\n", flush=True)
 
     for idx, (label, fname, marker) in enumerate(VERIFIERS, 1):
         print(f"[{idx}/{len(VERIFIERS)}] Running {fname} ({label}) ...", flush=True)
@@ -186,7 +206,7 @@ def main():
             capture_output=True,
             text=True,
         )
-        if proc.returncode != 0 or proc.stderr.strip():
+        if proc.returncode != 0 or proc.stderr != "":
             if proc.stdout:
                 print(proc.stdout, flush=True)
             if proc.stderr:
