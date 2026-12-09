@@ -28,7 +28,7 @@ Sections:
                             atan2/floats), l=2 model-feasibility contrast, & exact
                             parity-wise bivariate polynomial shortfalls for relaxed
                             0-offdiag single-grid K_{1^l,m,n} (l=1..3: (1/4)mn+O(m+n);
-                            l=4: linear, +4m for even m=n, +3m for odd m=n) + Balko Cor 7 & 8.
+                            l=4: linear, +4m for even m=n, +3m for odd m=n) + K_{2k}-M / K_{2k}-e Harborth identities.
   Section 4 (Barrier IX.5): Char-2 Defective-Radical Quadratic Embedding Theorem (+0 gain)
                             over GF(2^16) on Path A S + V_Hankel (K_{3,3,3}, K_{3,3,4},
                             K_{3,4,4}: q_D|_R != 0 breaks quotient Arf, complements realize
@@ -1453,7 +1453,7 @@ def verify_section3_phantom_routing_and_k1lmn():
     print("SECTION 3 (BARRIER IX.3): l=3 PHANTOM-ROUTING FAILURE & K_{1^l,m,n} SINGLE-GRID SHORTFALL")
     print("=" * 88)
 
-    # 3a. Exact phantom-routing identity H(l,m,n) == Z(m+l,n+l) - Phi(l,m,n) & K_{1,1,m,n} & Balko Cor 7, 8
+    # 3a. Exact phantom-routing identity H(l,m,n) == Z(m+l,n+l) - Phi(l,m,n) & K_{1,1,m,n} & K_{2k}-M / K_{2k}-e identities
     def Phi(l, m, n):
         return (
             z_fn(l) * z_fn(l)
@@ -1470,9 +1470,9 @@ def verify_section3_phantom_routing_and_k1lmn():
         for n in range(1, 15):
             _check(H_multi([1, 1, m, n]) - H_tri(2, m, n) == _floor_div(m, 2) * _floor_div(n, 2), "K_{1,1,m,n} diff mismatch")
     for k in range(2, 10):
-        _check(H_multi([2] * k) == 6 * math.comb(k, 4), "Balko Cor 7 mismatch")
-        _check(H_multi([2] + [1] * (2 * k - 2)) == Z_kn(2 * k) - math.comb(k - 1, 2), "Balko Cor 8 mismatch")
-    print("  [PASS] Algebraic identities verified: H(l,m,n)==Z(m+l,n+l)-Phi (l=1..7, m,n=1..9), H(1,1,m,n)-H(2,m,n)==floor(m/2)floor(n/2), Balko Cor 7 & 8!")
+        _check(H_multi([2] * k) == 6 * math.comb(k, 4), "H(2^k) == 6*C(k,4) [K_{2k}-M] mismatch")
+        _check(H_multi([2] + [1] * (2 * k - 2)) == Z_kn(2 * k) - math.comb(k - 1, 2), "H(2,1^{2k-2}) == Z(2k)-C(k-1,2) [K_{2k}-e] mismatch")
+    print("  [PASS] Algebraic identities verified: H(l,m,n)==Z(m+l,n+l)-Phi (l=1..7, m,n=1..9), H(1,1,m,n)-H(2,m,n)==floor(m/2)floor(n/2), H(2^k)=6*C(k,4) & H(2,1^{2k-2})=Z(2k)-C(k-1,2)!")
 
     # 3b. Exact-Q fixed-embedding gap/dual lower-bound model on optimal Harborth drawings
     #     (l=2 model-feasibility contrast vs l=3 obstruction exceeding both Phi and (Phi/H)*cr by +6!)
